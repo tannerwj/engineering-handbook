@@ -27,6 +27,10 @@ Start with the task you are doing. Add a profile when the project uses that lang
 
 For example, a Python CLI that changes its output format can use the interface and verification guides with its existing test runner. A TypeScript Worker changing a D1 query can combine the operations guide with the TypeScript and Cloudflare profiles.
 
+## Skills
+
+[Architectural hardening](skills/architectural-hardening/SKILL.md) walks through auditing a live flow or taking one architectural change through implementation and review. For example, “Use architectural hardening on checkout. Find the highest-impact issue you can demonstrate, take it through one verified change, and report what remains.”
+
 ## Adopt this handbook
 
 In the project's entry-point instructions, link the relevant guide at a reviewed commit or tag. Put the link beside the local requirement and the command that exercises it. For example, a connector entry can point to the provider-sync guide, the project's deletion rule and its persistence suite. Review changes to the shared guidance before updating the pin.

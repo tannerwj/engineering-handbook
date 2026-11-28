@@ -19,6 +19,8 @@ counters and history, rather than only sequential retries.
 conditional write (`WHERE used = 0`, `WHERE NOT EXISTS …`) and act on whether
 it changed a row.
 
+**External effects after commit.** If a transition triggers a notification, check what the recipient should observe after rollback, a crash immediately after commit, or a retry after delivery. When delivery must survive a crash, record the pending notification in the same transaction as the transition. Give it a stable identity so the delivery path can recognize a replay. Verify recovery against the promised delivery behavior.
+
 ## Worked example
 
 A user approved a direct balance of 105 after a feed reported 100. The feed refreshes with 100 and a newer timestamp. In a product where approval stands until the feed amount changes, the displayed balance stays 105. In a second fixture the feed reports 110 and the new value wins. Exercise the real persistence and reload path with both fixtures. A calculator given the correct historical row cannot detect a loader that omitted that row.

@@ -8,6 +8,8 @@ Start with the user-visible outcome and the smallest example that distinguishes 
 functions, and plain control flow. Write for the next maintainer. Comment only
 on non-obvious intent or gotchas; never restate the code.
 
+**Shared rules and state ownership.** When several callers implement the same domain decision, ask what would happen if the proposed shared module were deleted. Would complexity disappear or spread back to its callers? Keep the rule and its valid transitions together when callers would otherwise have to reconstruct them. For example, a screen and a background job can use the same pure eligibility decision while each handles its own inputs and effects. Similar-looking flows with different eligibility rules can evolve separately.
+
 ## Testing
 
 **Choose the failure boundary.** Exercise the smallest real boundary that can distinguish the intended result from the plausible wrong one. Drive browser behavior through the browser. Exercise persistence against the database with independently chosen records. Use hand-calculated examples for money and pure transforms. Keep a known failing example when fixing a regression.
@@ -70,6 +72,8 @@ high-consequence logic with explicit, stable requirements. Keep approved intent
 in `docs/` and link proofs to it. State the properties, assumptions, and
 implementation covered. A proof of a separate model must explain its connection
 to production code; it does not automatically verify that code.
+
+For a finite decision table, generate the proof input from the table the application actually uses and check regeneration for drift. Derive the theorem from an independent requirement. For example, a routing table may cover every status yet still send a closed case back to the work queue. Keep a runtime check for any decoding or dispatch behavior outside the proof.
 
 **Proof integrity.** AI may propose specifications and proofs, but must not
 silently change requirements, weaken claims, or add assumptions to make checks
