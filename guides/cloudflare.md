@@ -75,7 +75,7 @@ Docs: [configuration](https://developers.cloudflare.com/workers/wrangler/configu
 
 ### Profile a deployed Worker
 
-For workload design, before-and-after comparisons and deciding which optimization to keep, see [Improve performance from a profile](profiling.md).
+For local inspector captures, startup and controlled load tests, see [Edge performance tools](edge-performance.md). For workload design, before-and-after comparisons and deciding which optimization to keep, see [Improve performance from a profile](profiling.md).
 
 Use on-demand profiling when a real workload shows elevated Worker CPU time or memory pressure. If requests are slow while CPU time stays low, follow the request trace through D1, fetches and other waits first. Profiling is a diagnostic you run while investigating a workload.
 
