@@ -132,6 +132,8 @@ secrets in `.dev.vars.example`. The deploy script applies migrations.
 
 ## D1 and Worker cost
 
+Use [Profile a D1 workload](d1-profiling.md) to rank statements, replay a change on hosted D1 and check the deployed operation.
+
 For a read that grows with tenant history, name the unit of growth. Run the operation on small and large synthetic tenants under comparable conditions. Capture query count, rows read, Worker CPU and elapsed latency as relevant. Choose an index or batch size from the query shape and actual binding limits. Exercise the last input that fits one batch and the first that needs two. Verify equivalent records and tenant scope before comparing cost. [D1 metrics](https://developers.cloudflare.com/d1/observability/metrics-analytics/)
 
 For cached responses, list every input that changes the representation. Request HTML and Markdown from the same public URL, change the content, and deploy a changed template against unchanged content. Verify the expected body and cache behavior in each case.
