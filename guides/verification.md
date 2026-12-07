@@ -61,11 +61,7 @@ hostile inputs, boundaries, ordering and scale. Keep minimized counterexamples
 and rerunnable commands. Never narrow a failing generator or loosen an oracle
 to obtain a pass without an independently justified correction to the test.
 
-**Evidence belongs to the source it tested.** Record the command execution,
-source identity, report bytes, outcomes and actual coverage. Missing, stale,
-malformed or empty evidence is unknown. Required unknown coverage blocks even
-when violations are advisory. Show skipped tests, retries and timeouts, and
-state reporter limitations instead of treating unavailable fields as proof.
+**Evidence belongs to the decision it supports.** For a local regression check, identify the failing example, command and observed outcome before and after the fix. When a merge or release will trust a prior run, retain the report the checker produced, the command, relevant input identities, outcome and actual coverage. Account for skips, retries, timeouts and reporter limitations. Missing, stale or unreadable evidence leaves coverage unknown. A required gate with unknown coverage blocks until it is verified.
 
 **Formal verification.** Use machine-checked proofs selectively for
 high-consequence logic with explicit, stable requirements. Keep approved intent

@@ -4,6 +4,8 @@ Use this when importing, refreshing or reconciling external records. Write down 
 
 ## Data integrity
 
+When several modules can write the sync cursor, the [TypeScript ownership example](../profiles/typescript.md#enforce-cursor-ownership-at-the-module-boundary) shows how to check the public entry point.
+
 **Retryable creates.** Generate a stable operation identity before the first
 network attempt and reuse it on offline replay. Verify response loss after the
 server commits, not just failures before a request reaches it; replay must
@@ -20,6 +22,16 @@ conditional write (`WHERE used = 0`, `WHERE NOT EXISTS …`) and act on whether
 it changed a row.
 
 **External effects after commit.** If a transition triggers a notification, check what the recipient should observe after rollback, a crash immediately after commit, or a retry after delivery. When delivery must survive a crash, record the pending notification in the same transaction as the transition. Give it a stable identity so the delivery path can recognize a replay. Verify recovery against the promised delivery behavior.
+
+## Replay an expired lease
+
+Suppose an import worker that loses its lease must discard its provider response. Use a disposable store, the real claim and completion handlers, a controllable provider response and a clock shared by the lease checks. Start at a known time and drive this order explicitly:
+
+1. A claims the import and starts a provider read. Hold its response.
+2. Advance the authoritative clock past expiry. B claims the same import with a new lease identity, saves page B and advances the cursor.
+3. Release A's older page. Let its completion run, then reopen the store. Page B and its cursor should survive, A's rows should be absent and the completion history should contain only B's successful transition.
+
+Check the lease identity at the write that commits the page and cursor. An earlier ownership check can pass before B takes over. If the store owns expiry time, control that boundary in the fixture. Changing only a worker clock would exercise a different event order. Keep the ordered events and expected records with the regression so another run can reproduce it without sleeping.
 
 ## Worked example
 

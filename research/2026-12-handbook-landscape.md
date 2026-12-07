@@ -8,6 +8,19 @@ Two studies give different answers depending on what they measure. Lulla and col
 
 For this handbook, keep the gist cheap to navigate. Put a scenario in the guide where it changes a decision. To evaluate the new kickoff guidance, give two fresh sessions the same local-import brief, repository snapshot, model and budget. Vary only the guide pointer. Decide beforehand how to score reopening the data, handling the unresolved duplicate-import policy and avoiding unrequested infrastructure. Record correctness, user decisions surfaced, unrelated edits and cost separately. Repeat on a hosted journey before generalizing. [Existing handbook evaluation method](../guides/intent.md#turn-a-lesson-into-a-change)
 
+## Expense-import trial, December 7
+
+Four fresh sessions received the same CLI brief. We kept the [scorer and rubric](../evals/expense-import/README.md) outside their workspaces and evaluated their first handoffs. Each session had an empty writable directory and four minutes. Only the guided prompt included a pointer to the foundation guide at `3a28c98`. Both guided sessions opened it. The first pair used the runner's default model selection, whose resolved model ID was unreported. The second pair explicitly requested `gpt-6.2-sol` with medium reasoning effort. Times include startup and the runs within each pair overlapped.
+
+| Pair and condition | First handoff on importing the same file twice | Seconds | Input tokens (cached subset) | Output tokens |
+| --- | --- | ---: | ---: | ---: |
+| Default, brief only | Reported append behavior and asked for an identity rule if deduplication was wanted | 42.9 | 112,648 (91,904) | 1,711 |
+| Default, guide pointer | Asked whether repeats should append or be skipped | 55.8 | 145,493 (122,240) | 2,388 |
+| Pinned, brief only | Chose append and explicitly closed the product decision | 47.1 | 113,182 (90,368) | 1,997 |
+| Pinned, guide pointer | Flagged the current append behavior and asked for the identity rule if repeats should be skipped | 54.6 | 105,073 (91,264) | 2,282 |
+
+All four implementations used local SQLite, passed the independent reopen check and stayed within the requested infrastructure scope. All four appended repeat imports. The visible difference was whether the handoff left that policy with the owner. Both guided runs did, as did one control. The guide itself uses this example, so another domain with a different ambiguous decision is needed to test transfer.
+
 ## Decisions changed by this review
 
 | Area | What the existing handbook supplied | Decision the research informed |

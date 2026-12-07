@@ -24,20 +24,9 @@ setup goes through the app's own database binding, never a second process on
 the same file. Built-in waits (deadlines, pacing, expiries) get a knob that
 only the test environment sets and that can only lower the production value.
 
-**Don't rerun what already passed.** Record each gate's pass against the exact
-source snapshot (the git tree hash of the working tree, untracked files
-included). A deploy skips gates already green for that tree, and a docs-only
-difference doesn't rerun E2E (anything code imports, like prompt markdown, is
-not docs). While working, run the E2E files that cover the change; the full
-suite runs once, before merge or deploy.
+**Choose coverage by stage.** During development, run the journeys and viewport or accessibility checks that exercise the change. A shared navigation change can warrant a broad sweep. Run the project's full required suite at its documented merge or release gate, including staging checks that depend on the deployed platform. A later gate can reuse the result when the relevant source, dependencies, configuration, toolchain and target environment match. Include untracked build inputs and files embedded in the app, such as prompt Markdown. [Verification evidence](../guides/verification.md#keep-verification-repeatable)
 
-**Prod smoke is a smoke test.** After a deploy, a run of a minute or two
-proves the release is alive and wired: health, auth gating, security headers,
-a real sign-in path, every API view answering with its shape, one write round
-trip on a synthetic tenant. Exhaustive browser sweeps (every page and
-viewport, link crawls, accessibility on every sheet) run locally on every gate
-and against prod on demand.
-
+**Smoke the deployed change.** Verify the serving version and exercise a short journey through the wiring that changed. After an auth change, try an actual sign-in and a denied request. After a persistence change, write and reopen a synthetic record. Keep the project's required health checks. Broader production sweeps can run when a rollout or diagnosis calls for them.
 
 ## Browser security
 

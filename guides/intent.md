@@ -10,6 +10,8 @@ Record the task, the decision that went wrong, and the instruction that would ha
 
 To evaluate an instruction, give a model the pre-fix source and user-visible symptom. In a fresh context repeat with the revised guidance, using the same model and task. Withhold the fix and regression explanation. Compare the observed behavior, preservation of adjacent cases and unrelated edits. One trial supplies a candidate lesson. Repeat on another case before calling it a general improvement.
 
+The [expense-import evaluation](../evals/expense-import/README.md) includes a kickoff brief, a caller that reopens the saved data, and a rubric for decisions the caller cannot score.
+
 ## Leave a note from real work
 
 When guidance changed a decision, caused rework, or left two plausible readings, include a brief **Handbook note** in the task handoff. Skip it on routine runs. Name the instruction or where you looked, what you understood, what happened, and one improvement worth trying. A detail that helped you avoid a mistake is worth keeping too.
