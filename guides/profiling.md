@@ -10,6 +10,22 @@ Start with one operation someone actually performs, such as opening a page, sync
 4. **Compare behavior and cost together.** Run old and new code on independent copies of the same fixture and compare the complete response. For writes, compare persisted rows, decisions and replay outcomes. Include a case where the tempting shortcut would fail, such as two transfers competing for a match across a reporting cutoff. Then repeat the same measurement. For timings, warm both versions consistently, report the statistic and run count, and keep a common-case control.
 5. **Check the deployed operation.** Record the serving version and exercise the affected route. Compare request count, CPU, database work or latency over comparable traffic, including sample size. A production smoke test verifies behavior. A claim about fleet cost needs production volume and resource measurements.
 
+## Decide when latency, cost and quotas disagree
+
+Compare the cost of one **successful user operation** with the same answers, ordering guarantees and consistency. Count every request, page, retry and discarded partial result. SQL executions measure how often the application enters the engine. Rows read measure storage work. Either counter can increase while elapsed time falls. Time the operation end to end and use the counters to explain the timing.
+
+| Decision | Evidence to collect | Selection rule |
+| --- | --- | --- |
+| Interactive request | Correct results, p95 latency and errors at representative concurrency, including other readers sharing the resource | Choose a method that meets the latency target and fits the budget. |
+| Recurring export | Time to first page, time to completion, contention, restarts and cost per completed export | Among methods that meet the deadline and consistency requirements, choose the lowest total cost. |
+| Quota-bound install | Remaining allowance for each meter divided by units per completed operation | The smallest quotient gives the number of additional complete operations the install can support. |
+
+For paid usage, multiply each change in metered units by its **marginal** unit price and sum the changes. Apply included usage to the account's projected monthly totals when estimating a bill. State the rates, date, plan, traffic mix and any unmeasured costs. Client elapsed time includes network waits. Use provider metrics for Worker CPU and billable object duration.
+
+**Worked example.** A Cloudflare graph export took 12.06 seconds with 1,281 HTTPS calls and 52,502 rows read. A revision-pinned cursor returned the same 24,576 assignments in 3.50 seconds, with 25 calls and 76,051 reads. These are medians of three staging scans per method from one client through LAX. Each HTTPS call invoked one Worker and one Durable Object RPC. At the December 2026 Standard overage rates, a million such pairs cost $0.45 and a million SQLite rows read cost $0.001. The break-even on those meters is **450 additional rows per request pair saved**. This change spent 23,549 / 1,256 ≈ **19**. The request-and-read subtotal per million exports fell from $628.95 to $87.30 before compute and allowances. SQL statement count has no separate line item here. [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) · [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+
+Free quotas can reverse that decision. With the full daily allowances of 100,000 requests on each service and five million row reads, the original export fits at most 78 times per day on those meters. The cursor fits 65 times because it exhausts reads first. Recalculate for the actual installation, including other traffic, changes in fan-out and CPU limits.
+
 ## Worked examples
 
 | Question | Controlled comparison | What changed |
