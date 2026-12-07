@@ -122,10 +122,10 @@ checks and previews never create approval, update a baseline or change rules.
 
 ## GitHub projects
 
-**Git.** Default branch `master`. The GitHub API (`gh api` / REST) is the
+**Git.** Initialize new repositories with `git init -b master`. Check an existing repository’s default branch before creating a worktree or choosing a pull-request base. The GitHub API (`gh api` / REST) is the
 primary path: some agents never clone, so commits, branches and PRs must work
 without a checkout. Use local git when a checkout already exists. Commit and
-push only when asked; branch for large work. Commit messages describe the
+push completed work after verification. Branch for large changes. Commit messages describe the
 change only: no model attribution, no "Co-authored-by", no AI mentions.
 
 ## Locate the enforcement point

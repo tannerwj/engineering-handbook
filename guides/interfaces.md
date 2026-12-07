@@ -8,14 +8,15 @@ For an in-app form, CLI command or MCP tool that sends a note to the product mai
 
 ## Frontend
 
+For layout, labels, visual hierarchy and progress feedback, see [User interface design](ui.md).
+
 **Rendering.** Choose rendering to match the interaction. A shareable content page can use server-rendered HTML. A stateful application may benefit from a client framework. Verify deep links, navigation, accessibility and asset updates through the shipped interface.
 
 **SPA routing.** Hard navigation to a client-side route must not 404: 302
 browsers to the hash route (or serve `index.html`); API clients keep JSON
 404s. Test deep links with a hard load, not just in-app navigation.
 
-**Forms.** Never mix native HTML validation (`required`, `pattern`) with custom
-JS validation; the native layer blocks custom messages. Pick one.
+**Forms and error recovery.** Use native constraints for field rules the browser understands. When the application supplies its own messages, account for the browser stopping submission before the submit handler runs. Validate again on the server. In the shipped form, use the keyboard to submit an invalid value, locate the field and its correction, and resubmit without re-entering valid information. Check that focus stays visible and that assistive technology can identify the field, error and eventual success. Record which interaction and browser you exercised. [W3C form validation](https://www.w3.org/WAI/tutorials/forms/validation/) · [W3C form notifications](https://www.w3.org/WAI/tutorials/forms/notifications/)
 
 ## Writes with uncertain outcomes
 
@@ -24,6 +25,8 @@ A server can commit a write and lose the response on its way back. Tell the call
 Verify through the normal entry point that retrying after a lost response recovers the original result and applies the write once.
 
 ## API design
+
+**Mixed-version consumers.** Identify which clients can upgrade independently. Exercise a supported older client against the candidate service using a request saved in its original form. Check both decoding and meaning. For example, changing the default filter from all records to active records can silently alter a report while every field still decodes. If rollout allows a new client to reach an older service, exercise that direction too. Record the affected versions and migration path for an intentional break. [Google API compatibility guidance](https://google.aip.dev/180)
 
 **Operation IDs.** Every OpenAPI operation gets a unique `operationId` — agents expose operations as callable tools named by it; without one the tool is an anonymous method+path.
 

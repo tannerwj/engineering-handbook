@@ -4,6 +4,7 @@ Start with the task you are doing. Add a profile when the project uses that lang
 
 | Task | Read |
 | --- | --- |
+| Scaffold an application from a product idea | [Start with one working journey](guides/project-foundation.md) |
 | Interpret a requirement, preserve behavior, or propose a new standard | [Intent and decisions](guides/intent.md) |
 | Choose a regression test, evaluate a gate, or change a budget | [Verification](guides/verification.md) |
 | Check whether overlapping operations can violate a guarantee | [Model checking with EveryState](guides/verification.md#model-checking-with-everystate) |
@@ -15,6 +16,7 @@ Start with the task you are doing. Add a profile when the project uses that lang
 | Profile D1 query cost, plans and deployed latency | [Profile a D1 workload](guides/d1-profiling.md) |
 | Measure MCP usage or reduce tool execution cost | [MCP cost and performance](guides/interfaces.md#measure-mcp-cost-and-performance) |
 | Collect feedback from app users or MCP callers | [Product feedback](guides/product-feedback.md) |
+| Design or review a screen's layout, copy, actions or status | [User interface design](guides/ui.md) |
 | Change a CLI, library, web, API, or MCP interface | [Interfaces](guides/interfaces.md) |
 
 ## Implementation profiles
