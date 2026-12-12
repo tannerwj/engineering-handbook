@@ -1,44 +1,48 @@
 # Change a provider sync
 
-Use this when importing, refreshing or reconciling external records. Write down the source of truth, the identity of a record, what a complete response means, and which local decisions survive refresh.
+Identify the source of truth, the scope of a record ID, what constitutes a complete response and which local decisions survive refresh. Check the result after reopening the store.
+
+## Worked example
+
+A user approved a balance of 105 after a feed reported 100. In this product the approval stands until the feed amount changes. A newer feed timestamp with the same 100 should leave the balance at 105. In a separate run from the same starting state, a feed amount of 110 should win. A calculator given the right historical row cannot detect a loader that omitted it.
+
+### When does absence mean deletion?
+
+Find the provider's contract for the exact tenant, filters and time window. A complete list of **changes** can be empty while every existing record is still present. Treat absence as deletion only when the source promises an authoritative snapshot for that scope and the product calls for deletion.
+
+Seed record A in two tenants. Sync the first tenant and check both stores after each independent run.
+
+| Response | Expected result for a product that mirrors the provider |
+| --- | --- |
+| First page omits A, next page fails | Keep A. A partial snapshot cannot establish removal. |
+| Complete change feed contains no events | Keep A. Nothing changed. |
+| Complete snapshot omits A inside the covered window | Remove A from the first tenant's mirror. Preserve records outside the window. |
+| Explicit deletion event for A | Apply the deletion to the first tenant under the event ordering rules. |
+
+The second tenant keeps A in every case. Record partial results and optional-step warnings alongside the run outcome.
 
 ## Data integrity
 
-When several modules can write the sync cursor, the [TypeScript ownership example](../profiles/typescript.md#enforce-cursor-ownership-at-the-module-boundary) shows how to check the public entry point.
+**Overlapping claims.** Two transactions can both observe that no claim exists. For a new claim, enforce uniqueness in the store on the business identity, such as tenant and import ID. For an existing row, condition the update on the expected state or version. Check which write succeeded. A `WHERE NOT EXISTS` predicate alone gives no portable concurrency guarantee.
 
-**Retryable creates.** Generate a stable operation identity before the first
-network attempt and reuse it on offline replay. Verify response loss after the
-server commits, not just failures before a request reaches it; replay must
-return the same owned entity instead of creating a duplicate.
+**Related writes.** Update counters and history with the winning transition in the same transaction where possible. A timestamp cannot identify the winner when two callers share a millisecond. Overlap equal and opposing requests and inspect the final state, counters and history.
 
-**Concurrent side effects.** Gate counters and derived history on the unique
-identity of the winning insert or claim, not timestamp equality. Concurrent
-requests can share a millisecond while using different retry keys. Verify
-overlapping same-answer and opposing-answer requests, including the resulting
-counters and history, rather than only sequential retries.
-
-**Claims are atomic.** "Check then write" is two statements and a race. Use a
-conditional write (`WHERE used = 0`, `WHERE NOT EXISTS …`) and act on whether
-it changed a row.
-
-**External effects after commit.** If a transition triggers a notification, check what the recipient should observe after rollback, a crash immediately after commit, or a retry after delivery. When delivery must survive a crash, record the pending notification in the same transaction as the transition. Give it a stable identity so the delivery path can recognize a replay. Verify recovery against the promised delivery behavior.
+**External effects.** If a notification must survive interruption, record pending delivery with the transition in one transaction. Give it a stable ID and check what the recipient observes after rollback, a crash just after commit and a retry after delivery. A pending record alone cannot prevent duplicate delivery to a recipient that cannot recognize retries.
 
 ## Replay an expired lease
 
-Suppose an import worker that loses its lease must discard its provider response. Use a disposable store, the real claim and completion handlers, a controllable provider response and a clock shared by the lease checks. Start at a known time and drive this order explicitly:
+Suppose an import worker that loses its lease must discard its provider response. Use a disposable store, the real claim and completion handlers, a controllable provider response and a clock shared by the lease checks.
 
 1. A claims the import and starts a provider read. Hold its response.
 2. Advance the authoritative clock past expiry. B claims the same import with a new lease identity, saves page B and advances the cursor.
 3. Release A's older page. Let its completion run, then reopen the store. Page B and its cursor should survive, A's rows should be absent and the completion history should contain only B's successful transition.
 
-Check the lease identity at the write that commits the page and cursor. An earlier ownership check can pass before B takes over. If the store owns expiry time, control that boundary in the fixture. Changing only a worker clock would exercise a different event order. Keep the ordered events and expected records with the regression so another run can reproduce it without sleeping.
+Check lease identity and validity at the write that commits the page and cursor. Also try expiry with no replacement worker. That catches a check that compares only the lease ID. If the store owns expiry time, changing only a worker clock exercises a different event order. Keep the ordered events and expected records so the regression runs without sleeping.
 
-## Worked example
+When several modules can write the cursor, the [TypeScript ownership example](../profiles/typescript.md#enforce-cursor-ownership-at-the-module-boundary) shows how to check the public entry point.
 
-A user approved a direct balance of 105 after a feed reported 100. The feed refreshes with 100 and a newer timestamp. In a product where approval stands until the feed amount changes, the displayed balance stays 105. In a second fixture the feed reports 110 and the new value wins. Exercise the real persistence and reload path with both fixtures. A calculator given the correct historical row cannot detect a loader that omitted that row.
+## Bound retries
 
-Before interpreting absence as deletion, verify the requested window completed. Exercise a truncated page set and a complete empty window for the same tenant. Assert which existing records survive. For multi-tenant data, include a second tenant with the same provider record ID.
+For a retryable create, save a [stable operation key](interfaces.md#writes-with-uncertain-outcomes) before the first attempt and reuse it on offline replay. Lose the reply after commit and verify that replay recovers the same owned entity. If the provider cannot recognize a replay, reconcile the uncertain result before risking another write.
 
-For a retry, classify the operation and failure first. A bounded provider read can honor throttling. Replaying a write needs an operation identity that survives a lost acknowledgement. Verify the committed state after replay. Record partial results and optional-step warnings alongside the run outcome.
-
-Count attempts at the provider boundary, including retries inside its SDK. Three attempts by a worker around three attempts by an SDK can turn one failing read into nine calls. Choose where retries belong, bound them by the operation's deadline, and spread retries when many callers may recover together. Exercise a persistent transient failure with a controlled clock and check both the total calls and the terminal outcome. [Amazon Builders’ Library on timeouts and retries](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+Count attempts at the provider boundary. Three attempts by a worker around three attempts by an SDK can turn one failing read into nine calls. Choose where retries belong, respect throttling and the operation deadline, and spread retries when many callers may recover together. Exercise a persistent transient failure with a controlled clock and check total calls and terminal outcome. [Amazon Builders’ Library on timeouts and retries](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)

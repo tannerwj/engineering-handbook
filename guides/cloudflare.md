@@ -6,9 +6,7 @@ For account selection, local development, release commands and resource operatio
 
 ## Platform (Cloudflare Workers)
 
-**Response handling.** Never `res.clone()` after the body has been transferred.
-It 500s downstream handlers. Rebuild via
-`new Response(res.body, { status, statusText, headers })`.
+**Response handling.** To change headers on a fetched response, wrap its unused body in a new response with the original status and copied headers. Once a reader consumes the stream, wrapping it cannot recover the bytes. Exercise the response body as well as the headers.
 
 **Accounts.** Pin the account ID in the Worker config, and bind CLI auth to the
 project directory when you use more than one Cloudflare account. A command
@@ -36,8 +34,7 @@ should fail rather than land in the wrong account.
 
 ## Observability (Cloudflare)
 
-**Enable it in config.** Logs 100%, traces sampled, Issues on, source maps
-uploaded (Wrangler 4.134+ for Issues). Tune sampling to traffic.
+**Choose sampling deliberately.** This example enables full invocation logging and samples traces on a low-volume service. Check log contents, retention, access and cost before adopting those rates. Confirm the deployed toolchain supports the configured fields.
 
 ```jsonc
 {
@@ -54,8 +51,7 @@ uploaded (Wrangler 4.134+ for Issues). Tune sampling to traffic.
 **Rules.**
 - Log structured objects with stable event names plus service, environment,
   release, request/job ID, outcome and duration. Aggregate by route template.
-- Log the completion of every request/job attempt; distinguish "enqueued" from
-  "finished".
+- Emit a completion event for each request or job attempt. Distinguish "enqueued" from "finished". Use an independent record for exact accounting when logs are sampled.
 - Add custom spans (`tracing.enterSpan` from `cloudflare:workers`) for
   meaningful stages. CPU-only spans show 0 ms; profile computation instead.
 - Invocation success isn't HTTP or business success, and wall time includes

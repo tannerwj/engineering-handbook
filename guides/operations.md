@@ -6,7 +6,7 @@ Start with the artifact users receive and how it reaches them. For a library, in
 
 Identify which data outlives the release and who else reads or writes it. Verify that existing data survives the transition. If an older binary may run during rollout or rollback, exercise it against the migrated state. Identify a recovery point and verify how to use it before a destructive migration.
 
-For a recovery rehearsal, restore to an isolated destination with outbound jobs disabled and use the application to read representative data. Record the newest known write recovered and elapsed time until the application was usable. Compare those observations with the project's tolerable data loss and downtime. For a desktop tool, a clean profile and a saved export may be enough to run the same exercise. [AWS on testing recovery](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_backing_up_data_periodic_recovery_testing_data.html)
+For a recovery rehearsal, restore to an isolated destination with outbound jobs disabled and use the application to read representative data. Check [deletion promises](security.md#follow-a-record-through-deletion) before making recovered data available. Record the newest known write recovered and elapsed time until the application was usable. Compare those observations with the project's tolerable data loss and downtime. For a desktop tool, a clean profile and a saved export may be enough to run the same exercise. [AWS on testing recovery](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_backing_up_data_periodic_recovery_testing_data.html)
 
 ## Diagnose the user-visible outcome
 

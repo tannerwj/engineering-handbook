@@ -1,52 +1,23 @@
 # Test a hosted web service
 
-Use these practices for a browser-facing service with deployed environments. Projects using tester-army/e2e use the TypeScript browser adapter.
+Exercise the behavior a person can observe through the deployed interface. In projects using tester-army/e2e, use the TypeScript browser adapter (`e2e` and `@e2e-dev/web`).
 
-**User journeys.** tester-army/e2e (`e2e` + `@e2e-dev/web`):
-deterministic tests only. Poll/wait for UI state before asserting, and let a
-navigation settle before the next step (real network latency exposes races
-that local runs hide). Test from the functionality/usability side: what the
-user does, what they see, what breaks. Cover happy paths *and* error/empty
-states; fix real bugs, don't adjust tests to pass. Scope locators to regions.
+## Choose coverage by stage
 
-**Staging on the real platform.** Local dev misses rate limiters, real
-latency, propagation and platform quirks. Run the E2E suite against a deployed
-staging environment with its own database and its own resource IDs. Any
-"reset data" step refuses to run against anything but staging.
-
-**Gates are fast or they get skipped.** Keep the pre-deploy gates to a few
-minutes and measure where the time goes before cutting anything. Run
-independent checks side by side (each typecheck project, lint, unit tests,
-scans). Run E2E files in parallel: every file owns the tenants and fixtures it
-writes, and the few files that change install-wide state or compare a shared
-log run one at a time on their own app instance alongside. Test-side data
-setup goes through the app's own database binding, never a second process on
-the same file. Built-in waits (deadlines, pacing, expiries) get a knob that
-only the test environment sets and that can only lower the production value.
-
-**Choose coverage by stage.** During development, run the journeys and viewport or accessibility checks that exercise the change. A shared navigation change can warrant a broad sweep. Run the project's full required suite at its documented merge or release gate, including staging checks that depend on the deployed platform. A later gate can reuse the result when the relevant source, dependencies, configuration, toolchain and target environment match. Include untracked build inputs and files embedded in the app, such as prompt Markdown. [Verification evidence](../guides/verification.md#keep-verification-repeatable)
-
-**Smoke the deployed change.** Verify the serving version and exercise a short journey through the wiring that changed. After an auth change, try an actual sign-in and a denied request. After a persistence change, write and reopen a synthetic record. Keep the project's required health checks. Broader production sweeps can run when a rollout or diagnosis calls for them.
+- **Development.** Exercise the affected journey, including relevant error and empty states. Scope locators to the region the person uses. Wait for observable state changes. A shared navigation change can warrant a broader sweep across viewports and input methods.
+- **Staging.** Use a deployed environment with its own database and resource IDs for platform behavior such as rate limits, routing and propagation. Check the actual target before a data reset and refuse to reset an unverified or production target.
+- **Merge and release.** Run the project's required gates and follow the [rules for reusing results](../guides/verification.md#keep-verification-repeatable). Measure where the time goes before reducing coverage. Parallel tests should own their fixtures. Isolate tests that change shared settings or read a shared log.
+- **After deployment.** Verify the serving version and exercise a short journey through the changed wiring. For authentication, test sign-in and a denied request. For persistence, write and reopen a synthetic record where authorized. Keep the required health checks.
 
 ## Browser security
 
-**Response headers.** Every public worker/site sends on all responses:
-- `Strict-Transport-Security: max-age=31536000; includeSubDomains`
-- `X-Content-Type-Options: nosniff`
-- `Referrer-Policy: strict-origin-when-cross-origin`
-- Clickjacking defense: `X-Frame-Options: DENY` or CSP `frame-ancestors 'none'`
-- `Permissions-Policy` denying what the app doesn't use, and
-  `Cross-Origin-Opener-Policy: same-origin`
-- A real `Content-Security-Policy` when serving HTML with scripts: no inline
-  script or style. Wire behavior through `data-*` attributes and a bundled
-  script; frameworks that inject inline scripts need nonces, not
-  `'unsafe-inline'`.
-- `Cache-Control: no-store` on authenticated HTML.
+Apply shared response headers at the common boundary. Check actual success and error responses. Verify that the policy protects the intended content and preserves the integrations the product supports.
 
-Apply headers at the common response boundary and verify successful and error responses.
+| Decision | Check |
+| --- | --- |
+| HTTPS | Set HSTS on HTTPS hosts ready to enforce it. Confirm every affected subdomain supports HTTPS before adding `includeSubDomains`. Browsers remember the policy after rollback. |
+| Scripts and styles | Use a restrictive Content Security Policy. Prefer bundled scripts. Authorize required inline content with hashes or per-response nonces. Exercise a production build with the policy enforced. |
+| Embedding and popups | Use CSP `frame-ancestors 'none'` for pages that must never be framed. Allow only approved origins for embeds. Test popup sign-in and payments before enforcing `Cross-Origin-Opener-Policy: same-origin`. |
+| Data exposure | Use `Cache-Control: no-store` for sensitive authenticated HTML, `X-Content-Type-Options: nosniff` with correct MIME types and an appropriate referrer policy such as `strict-origin-when-cross-origin`. Restrict unused browser capabilities with `Permissions-Policy`. |
 
-**Sessions.** Cookies use the `__Host-` prefix, `HttpOnly`, `Secure`,
-`SameSite=Lax`. SameSite treats sibling subdomains as same-site, so every
-cookie-authenticated state change also checks `Sec-Fetch-Site` (fallback:
-`Origin`) against the app's own origin.
-
+**Sessions.** For a host-only session cookie, use a `__Host-` name, `Path=/`, no `Domain`, `Secure` and `HttpOnly`. Start with `SameSite=Lax` and verify the actual sign-in flow. Sibling hosts can be same-site while having different origins. For cookie-authenticated changes, use the framework's CSRF defenses and verify that an untrusted sibling cannot perform a write. Check the resulting state as well as the response.

@@ -12,9 +12,7 @@ For layout, labels, visual hierarchy and progress feedback, see [User interface 
 
 **Rendering.** Choose rendering to match the interaction. A shareable content page can use server-rendered HTML. A stateful application may benefit from a client framework. Verify deep links, navigation, accessibility and asset updates through the shipped interface.
 
-**SPA routing.** Hard navigation to a client-side route must not 404: 302
-browsers to the hash route (or serve `index.html`); API clients keep JSON
-404s. Test deep links with a hard load, not just in-app navigation.
+**SPA routing.** Open a supported deep link in a fresh tab and reload it. Verify the right view and query parameters with the project's existing URL scheme. Scope any HTML fallback to page navigations. A missing script or API endpoint should still return its own error.
 
 **Forms and error recovery.** Use native constraints for field rules the browser understands. When the application supplies its own messages, account for the browser stopping submission before the submit handler runs. Validate again on the server. In the shipped form, use the keyboard to submit an invalid value, locate the field and its correction, and resubmit without re-entering valid information. Check that focus stays visible and that assistive technology can identify the field, error and eventual success. Record which interaction and browser you exercised. [W3C form validation](https://www.w3.org/WAI/tutorials/forms/validation/) · [W3C form notifications](https://www.w3.org/WAI/tutorials/forms/notifications/)
 
@@ -22,42 +20,27 @@ browsers to the hash route (or serve `index.html`); API clients keep JSON
 
 A server can commit a write and lose the response on its way back. Tell the caller which outcomes are confirmed and when delivery is still unknown. For a retryable write, give each logical submission a key. Reuse it when retrying the same submission. On the server, scope the key to the caller, enforce uniqueness atomically and return the original receipt on replay. Reject a reused key with different input. A user intentionally making a new submission gets a fresh key, even if the text matches an earlier one.
 
-Verify through the normal entry point that retrying after a lost response recovers the original result and applies the write once.
+Keep the receipt and the business change consistent across crashes. State how long a key remains valid. Through the normal entry point, retry after a lost response, then submit the same input intentionally with a new key. The retry should recover the original receipt with one stored effect. The new key starts a separate operation subject to the usual business rules. Recheck authorization before returning a saved result.
 
 ## API design
 
 **Mixed-version consumers.** Identify which clients can upgrade independently. Exercise a supported older client against the candidate service using a request saved in its original form. Check both decoding and meaning. For example, changing the default filter from all records to active records can silently alter a report while every field still decodes. If rollout allows a new client to reach an older service, exercise that direction too. Record the affected versions and migration path for an intentional break. [Google API compatibility guidance](https://google.aip.dev/180)
 
-**Operation IDs.** Every OpenAPI operation gets a unique `operationId` — agents expose operations as callable tools named by it; without one the tool is an anonymous method+path.
+**Operation IDs.** Give OpenAPI operations stable, unique `operationId` values. Check generated clients and tool names before changing an ID. A caller can break even when the HTTP path stays the same.
 
 ## MCP (Model Context Protocol)
 
-**Large tool catalogs.** When measured tool-discovery or composition costs justify code mode, expose an `execute`
-tool that runs model-written JS in an isolated sandbox with a typed proxy for
-the real tools. Compare token use on representative calls.
+**Discovery and access.** List the tools available to this caller with the current bindings and configuration. Enforce permissions again at each operation, including calls made through another tool. Test a read-only credential against a write directly and through any composed path. Check that both leave the resource unchanged.
 
-**Cloudflare code-mode sandbox example** (for code execution):
-- Validate auth *before* spinning up the isolate (fail closed; bad tokens
-  can't burn compute).
-- `globalOutbound: null`: zero network from generated code.
-- Token lives in `ctx.props`, invisible across the RPC boundary; sandbox gets
-  a `callTool` RPC, never the credential.
-- No recursion (`execute` can't call `execute`).
+**Client compatibility.** Identify the interactive and scripted clients the product supports. Test discovery, authorization and renewal with those clients. For OAuth over HTTP, advertise protected resource metadata in the `WWW-Authenticate` challenge on a 401. For a bearer token with insufficient scope, return 403 with `insufficient_scope`. Check which clients need preregistration, Client ID Metadata Documents or dynamic registration. Adding API keys creates a separate credential lifecycle. [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) · [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750#section-3.1)
+
+**Large catalogs.** Measure the cost of discovery and composition first. Compare a smaller catalog or search with a sandboxed `execute` tool on the same tasks. If the project runs model-written JavaScript, isolate it and expose only a narrow proxy for supported operations.
+
+**Cloudflare sandbox example**
+
+- Authenticate before allocating the isolate. Disable direct network access with `globalOutbound: null`.
+- Keep credentials on the trusted side of the RPC boundary. Expose a permission-checked `callTool` operation and prevent recursive `execute` calls.
 - Choose CPU, wall time, input/output size, inner-call and concurrency limits from representative tasks. Test the limit and the first request over it.
-- Every side effect runs through the existing permission-checked handlers.
-
-**Public integrations serving both interactive and scripted clients.** Support API keys *and* OAuth (RFC 9728 protected
-resource metadata at `/.well-known/oauth-protected-resource/<name>`, 401s
-carry `WWW-Authenticate` with the metadata URL). Accept Client ID Metadata
-Documents (claude.ai, Claude Code, VS Code) and dynamic client registration
-(Cursor). Don't lock into just API keys; retrofitting OAuth is painful.
-
-**Scopes.** Offer read-only credentials. A write attempt with one returns
-403 `insufficient_scope` in `WWW-Authenticate` so clients can step up, and
-`tools/list` hides tools the credential can't use.
-
-**Only advertise what works.** Hide tools whose dependencies (bindings,
-config) are missing instead of listing them and failing on call.
 
 ### Measure MCP cost and performance
 
