@@ -1,46 +1,47 @@
 # Engineering handbook
 
-Start with the task you are doing. Add a profile when the project uses that language, runtime or deployment model. A local CLI, a mobile app and a hosted service can all use the core guides. Each project's current requirements supply its product decisions.
+Start with the project's current requirements and instructions. Pick the guide for the decision in front of you.
 
-| Task | Read |
+**When building**, choose an example that distinguishes the intended result from a plausible mistake. Check it through the interface people use and report what happened. Make ordinary implementation decisions yourself. If the product rules leave two outcomes open, show the owner the difference and continue the work common to both.
+
+## Choose a task
+
+| I need to… | Start here |
 | --- | --- |
-| Scaffold an application from a product idea | [Start with one working journey](guides/project-foundation.md) |
-| Interpret a requirement, preserve behavior, or propose a new standard | [Intent and decisions](guides/intent.md) |
-| Choose a regression test, evaluate a gate, or change a budget | [Verification](guides/verification.md) |
-| Check whether overlapping operations can violate a guarantee | [Model checking with EveryState](guides/verification.md#model-checking-with-everystate) |
-| Import provider data, reconcile missing records, or replay writes | [Provider sync](guides/provider-sync.md) |
-| Change sessions, credentials, permissions, or public request handling | [Security](guides/security.md) |
-| Release software, migrate state, diagnose failures, or measure cost | [Operations](guides/operations.md) |
-| Investigate slow operations, unnecessary reads, or allocation growth | [Improve performance from a profile](guides/profiling.md) |
-| Measure Worker or Durable Object CPU, allocations, startup or throughput | [Edge performance tools](guides/edge-performance.md) |
-| Profile D1 query cost, plans and deployed latency | [Profile a D1 workload](guides/d1-profiling.md) |
-| Measure MCP usage or reduce tool execution cost | [MCP cost and performance](guides/interfaces.md#measure-mcp-cost-and-performance) |
-| Collect feedback from app users or MCP callers | [Product feedback](guides/product-feedback.md) |
-| Design or review a screen's layout, copy, actions or status | [User interface design](guides/ui.md) |
-| Change a CLI, library, web, API, or MCP interface | [Interfaces](guides/interfaces.md) |
+| Give another model a task or review its result | [Hand off a change](guides/delegation.md) |
+| Decide whether to act, investigate or ask | [Intent and decisions](guides/intent.md) |
+| Start an application | [One working journey](guides/project-foundation.md) |
+| Diagnose a bug or preserve behavior during a refactor | [Find the first wrong result](guides/verification.md#find-the-first-wrong-result) |
+| Choose a test, check a release gate or review a budget | [Verification](guides/verification.md) |
+| Reproduce a race or replay a write | [Concurrent writes](guides/provider-sync.md#data-integrity) · [Model checking](guides/verification.md#model-checking-with-everystate) |
+| Import or reconcile external records | [Provider sync](guides/provider-sync.md#worked-example) |
+| Protect access, credentials or personal data | [Security](guides/security.md) |
+| Release, migrate or recover | [Operations](guides/operations.md) |
+| Reduce latency, memory use or cost | [Profiling](guides/profiling.md) |
+| Design a screen or review its copy | [User interface design](guides/ui.md) |
+| Change a CLI, library, web, API or MCP contract | [Interfaces](guides/interfaces.md) · [MCP cost](guides/interfaces.md#measure-mcp-cost-and-performance) |
+| Collect feedback in a product | [Product feedback](guides/product-feedback.md) |
 
 ## Implementation profiles
 
-| When the change involves | Use |
-| --- | --- |
-| TypeScript source gates, compilation, or package verification | [TypeScript and Abacus](profiles/typescript.md) |
-| Choosing Effect for TypeScript, wiring services and layers, or migrating async-local context | [Effect and Effect UI](profiles/effect.md) |
-| Browser journeys, staging, cookies, or response headers | [Hosted web services](profiles/web-services.md) |
-| Develop, deploy or manage resources from a Cloudflare checkout | [Project-scoped cf CLI](profiles/cf-cli.md) |
-| Workers, D1, bindings, tracing, or Cloudflare deployments | [Cloudflare operations](guides/cloudflare.md) |
+Use the tools and release path the project has adopted. A profile describes how to apply a guide in a particular environment.
 
-For example, a Python CLI that changes its output format can use the interface and verification guides with its existing test runner. A TypeScript Worker changing a D1 query can combine the operations guide with the TypeScript and Cloudflare profiles.
+| Environment | Relevant decisions |
+| --- | --- |
+| TypeScript | [Source checks and packages](profiles/typescript.md) · [Effect and Effect UI](profiles/effect.md) |
+| Hosted web services | [Browser journeys, staging, cookies and headers](profiles/web-services.md) |
+| Cloudflare | [Account and CLI](profiles/cf-cli.md) · [Workers and deployments](guides/cloudflare.md) · [Edge performance](guides/edge-performance.md) · [D1 profiling](guides/d1-profiling.md) |
 
 ## Skills
 
-[Architectural hardening](skills/architectural-hardening/SKILL.md) walks through auditing a live flow or taking one architectural change through implementation and review. For example, “Use architectural hardening on checkout. Find the highest-impact issue you can demonstrate, take it through one verified change, and report what remains.”
+Use [architectural hardening](skills/architectural-hardening/SKILL.md) to audit a live flow or take one demonstrated issue through implementation and review. Specify which outcome you want.
 
 ## Adopt this handbook
 
-In the project's entry-point instructions, link the relevant guide at a reviewed commit or tag. Put the link beside the local requirement and the command that exercises it. For example, a connector entry can point to the provider-sync guide, the project's deletion rule and its persistence suite. Review changes to the shared guidance before updating the pin.
+In the project's entry-point instructions, put a link to a reviewed guide revision beside the local rule and the command that checks it. For example, “A partial provider response must preserve unseen records. See [provider sync](guides/provider-sync.md#worked-example). Run `npm run test:sync`.” Substitute the project's actual command and pin the link to a commit or tag. Review changes before moving the pin.
 
-The [coding standards gist](https://gist.github.com/tannerwj/defd95424231e010c3c3220cfe15f2fb) is the portable entry point.
+The [coding standards gist](https://gist.github.com/tannerwj/defd95424231e010c3c3220cfe15f2fb) is a portable starting point. Its handbook links follow `master`.
 
 ## Give feedback
 
-If an instruction affected a real decision, include a short note in the task handoff. The [feedback guide](guides/intent.md#leave-a-note-from-real-work) has an example and a template for suggestions worth tracking.
+When a guide changed a decision, [leave a short note](guides/intent.md#leave-a-note-from-real-work). Maintainers can [test a proposed change](guides/intent.md#turn-a-lesson-into-a-change) using the [expense importer](evals/expense-import/README.md) or [workshop availability](evals/workshop-seats/README.md) exercises.

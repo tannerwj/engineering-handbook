@@ -1,129 +1,81 @@
 # Choose a check and interpret its result
 
-Start with the user-visible outcome and the smallest example that distinguishes it from a plausible wrong answer. For release-wide checks, use the project’s existing gate path.
+Start with an expected result you can establish independently of the change. A requirement, hand calculation or known example can catch a mistake that the implementation and its new test share. A round trip alone can hide two matching bugs.
 
-## Code quality
+## Find the first wrong result
 
-**Self-documenting code.** Use descriptive names, predicate booleans, focused
-functions, and plain control flow. Write for the next maintainer. Comment only
-on non-obvious intent or gotchas; never restate the code.
+1. **Reproduce the symptom.** Use the affected entry point, version, inputs and configuration. Keep a similar case that works. For an intermittent failure, capture the event order or control when each operation finishes.
+2. **Follow the difference.** Compare what enters and leaves each relevant step. For a missing row in a download, inspect the stored record, query result and downloaded file. If the query already omitted the row, editing the serializer cannot recover it.
+3. **Test the explanation.** Predict what else would fail if the suspected cause were true. Vary that one condition. If the prediction fails, revise the explanation before making another change.
+4. **Verify the repair.** Run the regression on the original behavior and confirm it fails for the expected reason. Use an isolated copy if you need the old version. Run the same check on the fix and verify the neighboring case still works.
 
-**Shared rules and state ownership.** When several callers implement the same domain decision, ask what would happen if the proposed shared module were deleted. Would complexity disappear or spread back to its callers? Keep the rule and its valid transitions together when callers would otherwise have to reconstruct them. For example, a screen and a background job can use the same pure eligibility decision while each handles its own inputs and effects. Similar-looking flows with different eligibility rules can evolve separately.
+If you cannot reproduce the failure, report what you tried and the missing observation that would distinguish the remaining explanations. Label any unconfirmed diagnosis.
+
+For a refactor, capture supported behavior first. Compare the same inputs before and after, including failures and side effects. If you uncover a possible bug, [check the intended behavior](intent.md) before folding a behavior change into the refactor.
 
 ## Testing
 
-**Choose the failure boundary.** Exercise the smallest real boundary that can distinguish the intended result from the plausible wrong one. Drive browser behavior through the browser. Exercise persistence against the database with independently chosen records. Use hand-calculated examples for money and pure transforms. Keep a known failing example when fixing a regression.
+Choose the smallest check that can expose the mistake.
 
-**Give each user-visible failure one primary test.** Add a second path when it can catch a distinct failure, and name that failure in the test. For example, a return test can verify that importing three units and returning one preserves the other two. A refund test can verify that the credited amount reaches the right account. Exercise the shared credit-linking interaction once. When consolidating a suite, compare repeated work and gate time across several comparable runs, and keep failures specific enough to diagnose.
+| What could go wrong? | Where to check |
+| --- | --- |
+| A formula rounds at the wrong step | Use hand-calculated inputs where the two rounding orders disagree. |
+| A save updates only memory | Exit, reopen through the application and check the saved records. |
+| A handler works but the route is missing | Exercise the registered route through the server. Cover each new route in the change that adds it. |
+| A form shows success before the write completes | Hold the response in a browser test, then fail it and check recovery. |
+| A package works only in the source checkout | Install the shipped artifact in a clean consumer with its published defaults. |
 
-**Every new route gets a test.** Ship the test in the same commit as the
-route. Untested routes reach production broken.
-
-**Prove the test bites.** For a fix or a security rule, revert the fix, watch
-the test go red, restore. A test that can't fail in the configuration it runs
-in protects nothing.
-
-**Test what users run.** If the project ships templates, defaults or a
-one-click config, the suite runs that configuration too, not only yours.
-
-**Isolated, comparable runs.** Isolate mutable state for each run. A CLI test can use a temporary directory. A database test can use a disposable database.
-Seed deterministic stubs from fixture identity, not run/job IDs, so
-comparisons don't produce false regressions. Reuse a server or build only after
-verifying it's the one you intend to test.
-
-## Model checking with EveryState
-
-EveryState is an option when correctness depends on the order of events. Write down one promise the user relies on. Model the smallest set of actions that can challenge it in TLA+, splitting steps wherever another operation can intervene. Treat a step as atomic only when the implementation enforces that boundary. Use a small finite set of actors and inputs, and include delays, retries or lost replies when relevant. [EveryState and its formal verification skill](https://github.com/mattzcarey/everystate/tree/main/skills/formal-verification)
-
-Run the checker against the invariant, then map each step of a counterexample back to the source. For a fix, keep a configuration that exposes the original failure and another that checks the corrected behavior. Record the checker version, command, bounds and assumptions beside the model. Exercise the failing event order through the real interface as well. A passing exhaustive run covers the reachable states of that model within those bounds.
+Give each failure a primary test. Add another path when it catches a distinct mistake. For example, a return test can check the remaining quantity while a refund test checks the credited account. When consolidating a suite, compare the failures it catches and the time it takes across comparable runs.
 
 ## Keep verification repeatable
 
-Parallelize independent checks after isolating their files, data and other mutable inputs. Reuse a result only when its relevant source, configuration, dependencies, toolchain and environment still match. A Markdown file embedded in a binary is a build input. After shipping, run a short check through the installed or deployed artifact. Hosted applications can use the [web service checks](../profiles/web-services.md).
+Isolate mutable state with a fresh directory, database or tenant. Seed stubs from fixture identity. Parallelize independent checks once their writes are isolated. Verify which server or build is under test.
 
-## Quality and verification
-
-**Three kinds of standards.** Use the project’s native checkers for deterministic source rules. Test
-harnesses verify behavioral contracts against the real implementation. Review
-owns design and risk decisions. Agent skills help prepare work and evidence;
-an agent's judgment is never a substitute for a deterministic merge gate or
-the reviewer responsible for an exception.
-
-**Independent expectations.** Establish the requirement, invariant or reference
-before implementing the feature. Tests generated alongside code can repeat
-its mistake. Expected values come from a spec, hand calculation or independent
-reference. A round trip needs an independent example when two matching bugs
-could cancel each other.
-
-**Property testing where it earns its keep.** Use the project's property-testing library for parsers, algorithms, cryptographic and
-money calculations that E2E cannot explore adequately. Exercise valid and
-hostile inputs, boundaries, ordering and scale. Keep minimized counterexamples
-and rerunnable commands. Never narrow a failing generator or loosen an oracle
-to obtain a pass without an independently justified correction to the test.
-
-**Evidence belongs to the decision it supports.** For a local regression check, identify the failing example, command and observed outcome before and after the fix. When a merge or release will trust a prior run, retain the report the checker produced, the command, relevant input identities, outcome and actual coverage. Account for skips, retries, timeouts and reporter limitations. Missing, stale or unreadable evidence leaves coverage unknown. A required gate with unknown coverage blocks until it is verified.
-
-**Formal verification.** Use machine-checked proofs selectively for
-high-consequence logic with explicit, stable requirements. Keep approved intent
-in `docs/` and link proofs to it. State the properties, assumptions, and
-implementation covered. A proof of a separate model must explain its connection
-to production code; it does not automatically verify that code.
-
-For a finite decision table, generate the proof input from the table the application actually uses and check regeneration for drift. Derive the theorem from an independent requirement. For example, a routing table may cover every status yet still send a closed case back to the work queue. Keep a runtime check for any decoding or dispatch behavior outside the proof.
-
-**Proof integrity.** AI may propose specifications and proofs, but must not
-silently change requirements, weaken claims, or add assumptions to make checks
-pass. For Lean, check the expected theorems and their dependencies, reject
-incomplete proofs, and review additional trust assumptions. Apply the same
-source-bound evidence and change-review rules as other gates.
+Reuse a result only when its relevant source, dependencies, configuration, toolchain and environment still match. Include embedded inputs such as Markdown bundled into a binary. After release, exercise the installed or deployed artifact. See [hosted web services](../profiles/web-services.md) for staging and smoke checks.
 
 ## Risk profiles
 
-**Authorization.** Test anonymous, owner, other-owner/tenant and read-only
-actors against the resource and action matrix. Denied operations must leave
-state unchanged. Server enforcement is the contract; UI visibility is secondary.
+| Risk | Evidence |
+| --- | --- |
+| [Authorization](security.md) | Try the owner, another tenant, a read-only actor and an anonymous caller where relevant. Check the server decision and verify denied writes leave business data unchanged. |
+| [Resilience](provider-sync.md) | Lose a reply after commit, replay the same operation and overlap competing claims. Inspect entities, counters and history. |
+| [Performance](profiling.md) | Name the workload, environment, statistic, unit and sample count. Bound test resource use. A smaller transfer alone leaves latency and CPU unmeasured. |
+| Dependencies | Review direct and transitive changes and newly allowed install scripts. Record the inventory and advisory source scanned. An unavailable service leaves the scan incomplete. |
 
-**Resilience.** Test response loss after commit, replay with the same operation
-identity, concurrent claims and opposing requests. Assert entities, counters
-and history, not just status codes. Use isolated state and staging-specific
-identifiers for resets.
+## Quality and verification
 
-**Performance.** Budgets name the statistic, unit, workload, environment and
-minimum sample count. Gzip budgets cover transfer size; measure actual latency,
-CPU, memory and request counts where they matter. Cap test resource use and
-justify threshold changes with comparable evidence.
+Use native checkers for deterministic source rules, executable tests for behavior and accountable review for design decisions and exceptions. A model can prepare evidence. The project's required gates and reviewers still decide whether the change can ship.
 
-**Dependencies.** Review direct/transitive changes and newly allowed install
-scripts, and retain known-vulnerability audit results. Unavailable advisory
-services do not produce a clean scan. A clean result covers the inventory and
-advisory source used, not every possible supply-chain risk.
+### Locate the enforcement point
 
-## Standards governance
+Trace the normal commit, CI or release command into the scripts it invokes. Identify the covered inputs, blocking exit condition and result. An installed checker may never run. A job may run and still allow failure.
 
-**Review the definition of passing.** Compare budgets, baselines, gates, assertions, exclusions and enforcement with the review base. A passing run under weaker rules does
-not approve the weakening. The reviewer records why it is appropriate and what
-protection remains.
+### Standards governance
 
-**Metrics need context.** LOC and comment-ratio ceilings are explicit choices,
-not universal quality requirements. Preserve existing project policy until a
-reviewed migration. Legitimate feature growth can increase code size. Keep
-names and structure readable rather than optimizing syntax for a score.
-Detailed source rationale stays in `docs/`. Review narrowly scoped required
-legal notices or machine directives separately from prose comments.
+**Check what passed.** For a local fix, report the failing example, command and before/after result. For a merge or release that relies on a prior run, retain the original report, input identities, command, outcome and coverage. Account for skips, retries, timeouts and reporter limits. Missing, stale or unreadable evidence leaves a required gate unresolved and blocks that decision.
 
-**Accountable debt.** Temporary waivers name an owner, exact finding, reason
-and expiration. Permanent intentional growth is an explicit budget decision.
-Baseline updates explain the measured increase in the same change. Ordinary
-checks and previews never create approval, update a baseline or change rules.
+**Review the definition of passing.** Compare assertions, generated inputs, exclusions, budgets, baselines and enforcement with the actual review base. If a test is wrong, show the independent requirement that justifies correcting it. A passing run under a weaker rule still needs review of the lost protection.
+
+**Handle growth explicitly.** Keep existing project budgets until a reviewed change. Explain measured growth and why it is justified. Preserve readable names and required notices. Temporary waivers need an owner, finding, reason and expiration. Ordinary checks and previews leave rules and baselines untouched.
+
+### Code quality
+
+Use descriptive names and plain control flow. Explain non-obvious constraints where a maintainer could accidentally break them. To check whether a shared module earns its place, imagine deleting it. Would several callers have to reconstruct the same decision? A screen and a background job can share an eligibility rule while each handles its own inputs and effects. Similar-looking flows with different rules can evolve separately.
+
+### Property tests and proofs
+
+**Property tests** help when examples cover little of a parser or algorithm's input space. Exercise boundaries, ordering, scale and invalid inputs. Retain minimized failures and rerunnable commands. Review changes to generators and expected results as carefully as changes to the implementation.
+
+**Machine-checked proofs** suit high-consequence logic with stable requirements. Derive the claim from approved intent. Identify assumptions, dependencies and the implementation covered. For a decision table, generate proof input from the table the application actually uses and check for drift. A complete table can still route a closed case back to the queue. Exercise decoding and dispatch separately when the proof excludes them.
+
+Require explicit review of any weakened claim or new assumption. For Lean, check the expected theorems and their dependencies and reject incomplete proofs. A proof about a model needs an explicit connection to the shipped code.
+
+### Model checking with EveryState
+
+When correctness depends on event order, model one user promise in TLA+. Include the steps where another operation can intervene. Treat a step as atomic only where the implementation enforces it. Bound the actors and inputs. Include delays, retries or lost replies when relevant. [EveryState and its formal verification skill](https://github.com/mattzcarey/everystate/tree/main/skills/formal-verification)
+
+Map each step of a counterexample to the source and replay the order through the real interface. Keep configurations for the original failure and the repair, plus the checker version, command, bounds and assumptions. A passing exhaustive run covers the states reachable in that model within those bounds.
 
 ## GitHub projects
 
-**Git.** Initialize new repositories with `git init -b master`. Check an existing repository’s default branch before creating a worktree or choosing a pull-request base. The GitHub API (`gh api` / REST) is the
-primary path: some agents never clone, so commits, branches and PRs must work
-without a checkout. Use local git when a checkout already exists. Commit and
-push completed work after verification. Branch for large changes. Commit messages describe the
-change only: no model attribution, no "Co-authored-by", no AI mentions.
-
-## Locate the enforcement point
-
-Trace the normal commit, CI or release command into the scripts it actually invokes. Record the command, covered inputs, blocking exit condition and where to find its result. An installed tool or named build target establishes availability. A required job or release path establishes enforcement on that path. Use the actual review base when comparing changes to the definition of passing.
+Follow the project's delivery instructions. For projects that adopt this handbook's GitHub workflow, use `master` for a new repository and check the actual default branch of an existing one. Branch for large changes. Use local Git in a checkout or the GitHub API when working remotely. Commit messages describe the change without model attribution or co-author trailers. Commit and push verified work when the task includes delivery through that workflow. A request for an audit or a local check alone authorizes neither publication nor deployment.
