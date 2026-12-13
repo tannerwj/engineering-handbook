@@ -14,6 +14,7 @@ Start with the task you are doing. Add a profile when the project uses that lang
 | Investigate slow operations, unnecessary reads, or allocation growth | [Improve performance from a profile](guides/profiling.md) |
 | Measure Worker or Durable Object CPU, allocations, startup or throughput | [Edge performance tools](guides/edge-performance.md) |
 | Profile D1 query cost, plans and deployed latency | [Profile a D1 workload](guides/d1-profiling.md) |
+| Find where agents struggle with MCP tools and evaluate a change | [Agent interface design and analytics](guides/agent-interfaces.md) |
 | Measure MCP usage or reduce tool execution cost | [MCP cost and performance](guides/interfaces.md#measure-mcp-cost-and-performance) |
 | Collect feedback from app users or MCP callers | [Product feedback](guides/product-feedback.md) |
 | Design or review a screen's layout, copy, actions or status | [User interface design](guides/ui.md) |

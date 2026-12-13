@@ -30,4 +30,6 @@ Allowlist optional context such as an operation name, route template or app vers
 
 Give the maintainer a way to acknowledge, plan, finish or decline a report. Link duplicates to the same issue and record the reason for the decision. A report describes an experience. Confirm the intended behavior before turning a suggestion into a requirement or test. If several apps expose the same misunderstanding, bring a synthetic example to the [handbook feedback process](intent.md#leave-a-note-from-real-work).
 
+For the export report above, replay “download” with the caller's permissions and catalog version. Check whether the client can find the tool and produce the expected file. Keep that task as a [repeatable evaluation](agent-interfaces.md#evaluate-one-change) when changing the description or search behavior.
+
 Verify the published surface with a synthetic report. Discover the tool or open the form, send the minimum input, match the receipt to the stored item, and check what the submitter, maintainer, aggregator and an unrelated user can see. For a public feed, check the actual unauthenticated response. For a retryable submission, repeat it after a lost response and verify one stored report.

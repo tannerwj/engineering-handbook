@@ -32,6 +32,8 @@ Verify through the normal entry point that retrying after a lost response recove
 
 ## MCP (Model Context Protocol)
 
+Use [Agent interface design and analytics](agent-interfaces.md) to decide whether callers need clearer discovery, a different result shape or a new capability.
+
 **Large tool catalogs.** When measured tool-discovery or composition costs justify code mode, expose an `execute`
 tool that runs model-written JS in an isolated sandbox with a typed proxy for
 the real tools. Compare token use on representative calls.
