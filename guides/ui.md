@@ -28,4 +28,6 @@ Use color and motion to draw attention where it changes what someone understands
 
 ## Review the shipped screen
 
+Give each important state a way to render directly with realistic data. Reuse those examples for visual review and regression tests. For example, [the Effect UI walkthrough](effect-ui-testing.md) checks the same four import states in memory and in a browser.
+
 Walk through the task with realistic content at a narrow and a wide supported size. On the import screen, try a long filename, an empty file and a partial import. Can someone find the action, tell which rows were saved and reach the rows that need attention with a keyboard? Watch the transition as well as the final screen. A screenshot of the success state cannot show a premature success message. Use the [interface guide](interfaces.md#frontend) for form validation and error recovery.

@@ -4,6 +4,8 @@ Effect is an option for TypeScript applications and libraries. It gives teams a 
 
 Effect UI is an option for TypeScript frontends. Components describe their state, the messages that change it and the commands they can run. Teams can use Effect in application code with their existing frontend, or choose Effect UI when they want that model in the interface too. [Effect UI](https://ui.effect.website/)
 
+When building a screen with Effect UI, define named cases alongside the component. Supply test layers at the command boundary. Reuse each case for in-memory assertions and browser renders. [Test UI states directly with Effect](../guides/effect-ui-testing.md) walks through a lost import response, a retry and a partial result.
+
 ## Move one dependency out of async-local storage
 
 Node's `AsyncLocalStorage.run` makes a value available to asynchronous work started inside its callback. A helper can call `getStore()` without its caller seeing that dependency in the function signature. Start a migration with one such helper. If only one caller needs to pass a tenant ID, a function argument may be sufficient. When several operations need the same authenticated request context, an Effect service lets each operation declare that requirement. [Node async context](https://nodejs.org/api/async_context.html#class-asynclocalstorage) · [Effect services](https://effect.website/docs/v4/requirements-management/services)

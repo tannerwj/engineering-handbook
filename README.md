@@ -18,6 +18,7 @@ Start with the task you are doing. Add a profile when the project uses that lang
 | Measure MCP usage or reduce tool execution cost | [MCP cost and performance](guides/interfaces.md#measure-mcp-cost-and-performance) |
 | Collect feedback from app users or MCP callers | [Product feedback](guides/product-feedback.md) |
 | Design or review a screen's layout, copy, actions or status | [User interface design](guides/ui.md) |
+| Test UI states, retries and visual changes without replaying the whole journey | [Fast UI tests with Effect](guides/effect-ui-testing.md) |
 | Change a CLI, library, web, API, or MCP interface | [Interfaces](guides/interfaces.md) |
 
 ## Implementation profiles
