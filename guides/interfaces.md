@@ -8,7 +8,7 @@ For an in-app form, CLI command or MCP tool that sends a note to the product mai
 
 ## Frontend
 
-For layout, labels, visual hierarchy and progress feedback, see [User interface design](ui.md).
+For layout, labels, visual hierarchy and progress feedback, see [User interface design](ui.md). For what to verify after a redesign, see [testing gallery delivery](../profiles/web-services.md#testing-gallery-delivery).
 
 **Rendering.** Choose rendering to match the interaction. A shareable content page can use server-rendered HTML. A stateful application may benefit from a client framework. Verify deep links, navigation, accessibility and asset updates through the shipped interface.
 

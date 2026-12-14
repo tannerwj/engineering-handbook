@@ -1,6 +1,6 @@
 # Choose a check and interpret its result
 
-Start with the user-visible outcome and the smallest example that distinguishes it from a plausible wrong answer. For release-wide checks, use the project’s existing gate path.
+**What could break, and who would notice?** Find the cheapest existing check that would catch that failure. Add a permanent test only when it protects a distinct behavior worth maintaining. Keep the project's required merge and release checks.
 
 ## Code quality
 
@@ -12,24 +12,49 @@ on non-obvious intent or gotchas; never restate the code.
 
 ## Testing
 
-**Choose the failure boundary.** Exercise the smallest real boundary that can distinguish the intended result from the plausible wrong one. Drive browser behavior through the browser. Exercise persistence against the database with independently chosen records. Use hand-calculated examples for money and pure transforms. Keep a known failing example when fixing a regression.
+### Decide whether to add a test
 
-**Give each user-visible failure one primary test.** Add a second path when it can catch a distinct failure, and name that failure in the test. For example, a return test can verify that importing three units and returning one preserves the other two. A refund test can verify that the credited amount reaches the right account. Exercise the shared credit-linking interaction once. When consolidating a suite, compare repeated work and gate time across several comparable runs, and keep failures specific enough to diagnose.
+| What changed | First check | When to add lasting coverage |
+| --- | --- | --- |
+| Spacing, colors, markup or ordinary copy | Inspect the affected states at relevant sizes and try the nearby action. | Usually no new test. A specific regression such as a toolbar covering the download action may earn a focused interaction check. |
+| Internal refactor | Run existing checks through the public entry point. | Characterize an uncovered behavior at risk before moving it. Drop temporary probes once the change is verified. |
+| New or changed behavior | Extend the closest example that would catch a wrong outcome. | Add a case when an existing check could pass while the requirement fails. |
+| Bug fix | Reproduce the failure on the old behavior. | Keep the smallest regression that fails before the fix and passes afterward. Reuse a fixture or add a row to an existing test when that isolates the failure. |
+| New route or public operation | Exercise the shipped entry point, including any new authorization boundary. | Cover its distinct contract in the same change. An existing journey or a row in a route table can cover it. |
 
-**Every new route gets a test.** Ship the test in the same commit as the
-route. Untested routes reach production broken.
+**Give each failure one primary test.** A second layer should catch a different mistake. A download rule can select the correct originals while the archive writer drops a file. Test the rule's edge cases once and inspect one real archive through the writer. Repeat the full setup only where the setup is part of the risk. [Testing behaviors](https://testing.googleblog.com/2014/04/testing-on-toilet-test-behaviors-not.html)
 
-**Prove the test bites.** For a fix or a security rule, revert the fix, watch
-the test go red, restore. A test that can't fail in the configuration it runs
-in protects nothing.
+### Choose the smallest useful boundary
 
-**Test what users run.** If the project ships templates, defaults or a
-one-click config, the suite runs that configuration too, not only yours.
+Choose unit tests by the rule they protect. A selection limit may deserve examples just below, at and above the limit. A component that forwards the selection usually needs no unit test of its own. Avoid quotas for test counts or proportions.
 
-**Isolated, comparable runs.** Isolate mutable state for each run. A CLI test can use a temporary directory. A database test can use a disposable database.
-Seed deterministic stubs from fixture identity, not run/job IDs, so
-comparisons don't produce false regressions. Reuse a server or build only after
-verifying it's the one you intend to test.
+| What could go wrong | Where to check it |
+| --- | --- |
+| Selection limits, expiry at the deadline, rounding or parser edge cases | A focused unit or property test of the rule's public inputs and outputs. Use independently chosen examples and a controlled clock. |
+| A failed save leaves no way to retry | Drive the component through failure and recovery with a controlled dependency. Check the outcome a user can observe. |
+| A selection disappears on reload or the wrong tenant can fetch an original | Exercise the real persistence or authorization boundary with independent records. Verify the stored result or denied access directly. |
+| A keyboard user cannot reach Download, or a click produces the wrong file | Use a real browser for the interaction and inspect the resulting download. Keep setup direct and deterministic. |
+
+Skip one-test-per-function scaffolding, private variable assertions, trivial forwarding tests and mocks that prescribe a sequence of helper calls. A value, count or order can matter when it crosses a boundary. Examples include a published API field, the exact images delivered, or a single charge after a retry. Check that observable effect.
+
+### Keep UI changes local
+
+Treat HTML classes, CSS pixel values, DOM nesting, private state and ordinary wording as changeable. Avoid copying them into assertions, selectors or full-page snapshots. Reading a source file to check for a class, variable or string cannot show whether a control works. Test the action and its consequence. For a gallery, select two photos, deselect one and verify that only the remaining original is delivered. [Browser examples and exceptions](../profiles/web-services.md#choose-what-a-browser-test-observes)
+
+Reserve exact comparisons for explicit requirements. A legally approved sentence, a promised export dimension or a public error code can warrant one focused check. Cite the requirement and keep that assertion out of unrelated journeys. Use rendered previews for routine design review.
+
+### Prune a brittle suite
+
+1. Start with the tests that failed together on a harmless change. For each one, name the distinct bug that would escape if you deleted it. Identify the checks already protecting that outcome.
+2. Keep the cheapest reliable check for each risk. Move repeated setup into fixtures, replace private assertions with observable outcomes and remove redundant cases. Preserve independent checks for accessibility, authorization, persistence and actual delivery where those can fail separately.
+3. Check the replacement with two isolated edits. A harmless rename, rewording or restyle should leave behavior tests green. A plausible bug such as packaging every photo should turn the relevant test red. Restore both edits and rerun. If both pass, strengthen the outcome check. If both fail, look for incidental coupling.
+4. Review what protection remains under [standards governance](#standards-governance). Record removed or merged cases and any real gap. A bulk snapshot refresh, skips or weaker expectations cannot establish equivalent coverage.
+
+### Keep the edit loop short
+
+Document the fastest command for a single affected check beside the full gate. While editing, run that check or the smallest relevant group. Seed unrelated prerequisites directly, use controlled completions instead of sleeps and reuse expensive setup where isolation allows it. Broaden the run when shared navigation, styles, storage or service boundaries change. Run the full required suite at its existing gate.
+
+When improving a suite, measure **authoring, maintenance and run time**. Track time to add a representative behavior check. For a cosmetic edit, count unrelated failures, files and baselines needing edits, and time spent repairing them. Compare median time to a result across several runs on the same machine. Separate startup, fixture setup and execution. Confirm the same deliberately broken behavior still fails.
 
 ## Model checking with EveryState
 
@@ -38,6 +63,10 @@ EveryState is an option when correctness depends on the order of events. Write d
 Run the checker against the invariant, then map each step of a counterexample back to the source. For a fix, keep a configuration that exposes the original failure and another that checks the corrected behavior. Record the checker version, command, bounds and assumptions beside the model. Exercise the failing event order through the real interface as well. A passing exhaustive run covers the reachable states of that model within those bounds.
 
 ## Keep verification repeatable
+
+For a fix or a security rule, demonstrate that the check catches the original failure in an isolated environment. Restore the intended behavior and rerun. Exercise shipped templates, defaults and one-click configuration when they affect the promise.
+
+Isolate mutable state with a temporary directory, disposable database or per-test records. Seed deterministic stubs from fixture identity so comparisons survive new run IDs. Verify the identity of any server or build you reuse.
 
 Parallelize independent checks after isolating their files, data and other mutable inputs. Reuse a result only when its relevant source, configuration, dependencies, toolchain and environment still match. A Markdown file embedded in a binary is a build input. After shipping, run a short check through the installed or deployed artifact. Hosted applications can use the [web service checks](../profiles/web-services.md).
 

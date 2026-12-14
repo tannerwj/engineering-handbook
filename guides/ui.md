@@ -28,6 +28,8 @@ Use color and motion to draw attention where it changes what someone understands
 
 ## Review the shipped screen
 
-Give each important state a way to render directly with realistic data. Reuse those examples for visual review and regression tests. For example, [the Effect UI walkthrough](effect-ui-testing.md) checks the same four import states in memory and in a browser.
+Render important states directly with realistic data. For a spacing or copy edit, inspect the affected views and try the nearby controls. Look for clipped content, obscured actions and lost keyboard focus. A design review can be enough. The [Effect UI walkthrough](effect-ui-testing.md) tests one recovery flow and renders four states on demand.
+
+If a visual change breaks a journey, first reproduce the task. A button that moved may still work. A button covered by a fixed toolbar can leave the user stuck. Protect the ability to activate it at the affected width. [Choosing browser assertions](../profiles/web-services.md#choose-what-a-browser-test-observes)
 
 Walk through the task with realistic content at a narrow and a wide supported size. On the import screen, try a long filename, an empty file and a partial import. Can someone find the action, tell which rows were saved and reach the rows that need attention with a keyboard? Watch the transition as well as the final screen. A screenshot of the success state cannot show a premature success message. Use the [interface guide](interfaces.md#frontend) for form validation and error recovery.

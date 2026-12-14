@@ -4,7 +4,7 @@ Effect is an option for TypeScript applications and libraries. It gives teams a 
 
 Effect UI is an option for TypeScript frontends. Components describe their state, the messages that change it and the commands they can run. Teams can use Effect in application code with their existing frontend, or choose Effect UI when they want that model in the interface too. [Effect UI](https://ui.effect.website/)
 
-When building a screen with Effect UI, define named cases alongside the component. Supply test layers at the command boundary. Reuse each case for in-memory assertions and browser renders. [Test UI states directly with Effect](../guides/effect-ui-testing.md) walks through a lost import response, a retry and a partial result.
+When building a screen with Effect UI, use named cases to reach important states directly. Supply test layers at the command boundary. [Test UI states directly with Effect](../guides/effect-ui-testing.md) exercises recovery from a lost response in memory and generates optional previews from the same fixtures.
 
 ## Move one dependency out of async-local storage
 

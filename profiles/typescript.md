@@ -28,6 +28,8 @@ This protects the typed entry point. If the screen can still import a database w
 
 ## Pick the runtime evidence
 
+Start with [the failure that could escape](../guides/verification.md#choose-the-smallest-useful-boundary). Let the compiler enforce declared types. Use runtime tests for behavior that can still be wrong in a well-typed program. A valid photo ID can point to the wrong original.
+
 For parsers or pure calculations with a broad input space, use Hegel or the existing property-test library and retain minimized failing cases. For browser journeys using tester-army/e2e, run the shipped interface and wait for observable state. For a published package, exercise its real exports from a clean consumer install. A passing typecheck alone cannot detect missing files in the published package.
 
 For Worker response headers, use a common Hono middleware or a wrapper on the exported fetch handler. Document required local secrets by name in `.dev.vars.example`. Worker observability, D1, and infrastructure trials are in [Cloudflare operations](../guides/cloudflare.md).

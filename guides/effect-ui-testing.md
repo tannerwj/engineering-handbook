@@ -1,39 +1,35 @@
 # Test UI states directly with Effect
 
-When a screen has several outcomes, give each meaningful state a name and a way to render it directly. Reuse those cases for fast behavior checks, visual review and screenshot comparisons. Test the actions that lead to a state separately.
+Use named states to reach a screen quickly. Choose a lasting test for the failure that matters. A state can be useful for design review without needing a test, an exact label or a screenshot baseline. [Decide whether to add a test](verification.md#decide-whether-to-add-a-test)
 
 [Makisuo’s Bark demo](https://x.com/makisuo/status/2132451063848689931) shows 46 light and dark shell renders in 1.32 seconds with Rune and offscreen Metal. Bark’s [fixtures](https://github.com/Makisuo/bark/blob/0598e784c73e7a018137425fe5d3e00f45a30cbe/apps/ui/src/rune/fixture.ts) supply browser state directly. Its [offscreen checks](https://github.com/Makisuo/bark/blob/0598e784c73e7a018137425fe5d3e00f45a30cbe/apps/ui/src/rune/offscreen.ts) can also catch clipped controls and missed taps. The useful shortcut is skipping the navigation needed to reach each screen. Measure full user journeys separately.
 
 ## Start with one screen
 
-For an [expense import](ui.md#show-what-actually-happened), losing the submission response leaves the outcome unknown. The next safe action looks up the original batch. A second submission could duplicate expenses.
+After an [expense import](ui.md#show-what-actually-happened) loses its response, the user needs to check the original batch. Suppose the lookup fails once. Can they retry, recognize that work is in progress and get the correct saved and rejected counts after confirmation?
 
-1. Keep the model, messages, update function and view in the shipping component. Have `update` issue a typed command. Supply the real lookup at the application boundary and a controlled Effect layer in tests.
-2. Put named cases beside the component. Start with normal, pending, failed and recovered outcomes. Add variants where the design can break, such as a long filename at the narrowest supported width. Cross cases with themes or sizes only where they affect rendering.
-3. Run the affected cases on each edit. For a changed transition, drive the control and check the intermediate and final results. For a layout change, render the same cases with the shipping styles. Keep the [deployed journey](../profiles/web-services.md) for browser input, network and persistence.
+Keep the shipping model, messages, update function and view. Supply a controlled lookup at the command boundary. Drive the recovery once through the component. The four named states also let a designer jump straight to a particular view.
 
-| Failure to catch | Smallest useful Effect UI check |
+| Failure to catch | Where to start |
 | --- | --- |
-| A late reply replaces a newer result | Use `Story` to send messages and settle commands out of order. Use `keepPending` when a command would otherwise block the next message. Check the model and command arguments. |
-| Retry sends the wrong command | Click by role and name in an `HtmlScene`. Expect the command and resolve it explicitly. |
-| Retry leaves the screen stuck | Run the component with `HtmlPlay.fromCase`, a test layer and a controlled clock. Check the user-visible outcome. |
-| The action disappears at a narrow width | Mount the case with `BrowserCase.mount` and compare the pixels. Verify focus and hit testing with real input. |
+| A late reply overwrites a newer result | Use `Story` to vary settlement order. Check the affected outcome. Use `keepPending` when a command would otherwise block the next message. |
+| A control sends the wrong command | Use `HtmlScene` to activate it and resolve the command explicitly. |
+| Retry leaves the user stuck | Use `HtmlPlay.fromCase` with a controlled layer and test clock, as below. |
+| A toolbar covers the action on a narrow screen | Use the [real browser](../profiles/web-services.md#choose-what-a-browser-test-observes) at that width and activate the control with ordinary input. |
 
-Use the [Effect UI testing guide](https://ui.effect.website/#testing) and [upstream case example](https://github.com/Effect-TS/effect/blob/97bb35b0d030a3423dd7ddb3517adfe7a1e4592b/ai-docs/src/90_ui/10_testing/80_case.ts) for the boundary you need. In a project using Effect with another frontend, keep the same named inputs and service layers. Mount the existing component with its own renderer.
+Choose the row that exposes the risk. A single behavior rarely needs all four. Use the [Effect UI testing guide](https://ui.effect.website/#testing) and [upstream case example](https://github.com/Effect-TS/effect/blob/97bb35b0d030a3423dd7ddb3517adfe7a1e4592b/ai-docs/src/90_ui/10_testing/80_case.ts) for the boundary you need. In a project using Effect with another frontend, keep the same named inputs and service layers. Mount the existing component with its own renderer.
 
 ## Define the cases once
 
 Use `props` for normal initialization, `model` to start at a known result and `messages` to exercise the real update path. A supplied model discards the result of `init`, including its commands. A seeded result alone cannot tell you whether a user can reach it. [Case semantics](https://github.com/Effect-TS/effect/blob/97bb35b0d030a3423dd7ddb3517adfe7a1e4592b/packages/effect/src/ui/testing/Case.ts)
 
 <details>
-<summary>Run the example in a scratch directory with Node 24 and the sample component</summary>
+<summary>Run the example with Node 24 and the sample component</summary>
 
-[Effect 4.2](https://github.com/Effect-TS/effect/releases/tag/effect%404.2.0) includes the UI and test helpers. Their API is unstable, so keep the imports and examples aligned with the project's lockfile. To try this example with Effect 4.2.1, run these commands in an empty directory and save the five TypeScript files on this page there.
+[Effect 4.2](https://github.com/Effect-TS/effect/releases/tag/effect%404.2.0) includes the UI and test helpers. Their API is unstable, so keep the example aligned with the project's lockfile. To try it separately, run this command in an empty directory and save the three `ImportStatus` files below there. The behavior test needs no browser.
 
 ```sh
-npm install -D -E --ignore-scripts effect@4.2.1 @effect/vitest@4.2.1 vitest@5.1.1 \
-  typescript@7.0.2 @types/node@24.19.5 @playwright/test@1.65.0 esbuild@0.28.2
-npx playwright install --only-shell chromium
+npm install -D -E --ignore-scripts effect@4.2.1 @effect/vitest@4.2.1 vitest@5.1.1 typescript@7.0.2 @types/node@24.19.5
 ```
 
 `ImportStatus.ts`
@@ -70,13 +66,22 @@ export const ImportStatus = Html.component({
     Confirmed: (_, { saved, rejected }) => ({ _tag: "Result", saved, rejected })
   },
   view: (h, model) => {
-    if (h.isRunning(Lookup)) return h.output.children("Checking…")
+    if (h.isRunning(Lookup)) {
+      return h.output.attr("aria-busy", "true").children("Checking…")
+    }
     if (model._tag === "Result") {
-      return h.output.children(`${model.saved} saved, ${model.rejected} rejected`)
+      return h.output.children(
+        h.span.attr("data-testid", "saved-count").children(String(model.saved)),
+        " saved, ",
+        h.span.attr("data-testid", "rejected-count").children(String(model.rejected)),
+        " rejected"
+      )
     }
     const retry = model._tag === "Unavailable"
     return h.div.children(
-      h.output.children(retry ? "Offline" : "Import status unknown"),
+      retry
+        ? h.p.attr("role", "alert").children("Offline")
+        : h.output.children("Import status unknown"),
       h.button.on("click", Msg.Check()).children(retry ? "Retry" : "Check status")
     )
   }
@@ -94,71 +99,89 @@ import { ImportStatus, Lookup, Msg } from "./ImportStatus"
 
 const props = { id: "batch-7" }
 const pending = Lookup.toLayer(() => Effect.never)
-const recover = Lookup.toLayer(({ id }) => {
-  if (id !== "batch-7") return Effect.die(new Error("Unexpected batch: " + id))
-  return Effect.sleep("1 second").pipe(Effect.as(Msg.Confirmed({ saved: 10, rejected: 2 })))
-})
 
-export const cases = Case.make(ImportStatus, {
-  unknown: { props, layer: Lookup.toLayer(() => Effect.succeed(Msg.Offline())) },
-  checking: { props, messages: [Msg.Check()], layer: pending },
-  offline: { props, model: { _tag: "Unavailable" }, layer: recover },
-  partial: { props, model: { _tag: "Result", saved: 10, rejected: 2 }, layer: pending }
-} as const)
+function lookup(failFirst: boolean) {
+  return Lookup.toLayer(({ id }) => Effect.gen(function* () {
+    if (id !== "batch-7") return yield* Effect.die(new Error("Unexpected batch: " + id))
+    if (failFirst) {
+      failFirst = false
+      return Msg.Offline()
+    }
+    yield* Effect.sleep("1 second")
+    return Msg.Confirmed({ saved: 10, rejected: 2 })
+  }))
+}
+
+export function importCases() {
+  return Case.make(ImportStatus, {
+    unknown: { props, layer: lookup(true) },
+    checking: { props, messages: [Msg.Check()], layer: pending },
+    offline: { props, model: { _tag: "Unavailable" }, layer: lookup(false) },
+    partial: { props, model: { _tag: "Result", saved: 10, rejected: 2 }, layer: pending }
+  } as const)
+}
 ```
 
-The checking case sends the real message and holds the command open with `Effect.never`. The view derives progress from `h.isRunning(Lookup)`. Closing the case scope interrupts the pending work. Keep mutable test data local to each mount.
+Each call to `importCases()` creates fresh lookup state. Start the recovery test from `unknown` so the real interaction has to reach the error. Use `checking` to hold a pending command open for visual review. Closing its scope interrupts the wait.
 
 ## Check behavior without launching a browser
 
-Write expectations from the product requirement. The retry must look up the original batch and show counts only after confirmation. Advance the test clock to deliver the reply without waiting a real second.
+The component has just one action at a time. Locate it by button role with a nonempty accessible name. In a larger view, narrow the search to the relevant record or action. The two counters look alike and their labels may be translated, so the example uses stable test IDs to find the rendered numbers. The expected values come from the batch, and swapping them must fail.
 
 `ImportStatus.play.test.ts`
 
 ```ts
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
-import { TestHost } from "effect/ui/testing"
+import { Locator, TestHost } from "effect/ui/testing"
 import { it } from "@effect/vitest"
-import { Effect, Record } from "effect"
+import { Effect } from "effect"
 import { TestClock } from "effect/testing"
-import { cases } from "./ImportStatus.cases"
+import { importCases } from "./ImportStatus.cases"
 
-const status = HtmlLocator.role("status")
-const expected = {
-  unknown: "Import status unknown",
-  checking: "Checking…",
-  offline: "Offline",
-  partial: "10 saved, 2 rejected"
-} satisfies Record<keyof typeof cases, string>
+const action = HtmlLocator.role("button", { name: /\S/ })
+const saved = Locator.attr("data-testid", "saved-count")
+const rejected = Locator.attr("data-testid", "rejected-count")
 
 it.layer(TestHost.layer(), { buildPerTest: true })("Import status", (it) => {
-  for (const key of Record.keys(cases)) {
-    it.effect(key, () => Effect.gen(function* () {
-      const play = yield* HtmlPlay.fromCase(cases[key])
-      yield* play.expect(status).toHaveText(expected[key])
+  it.effect("recover from a failed lookup and show counts only after confirmation", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.fromCase(importCases().unknown)
+      yield* play.click(action)
+      yield* play.expect(HtmlLocator.role("alert")).toHaveText(/\S/)
+
+      yield* play.click(action)
+      yield* play.expect(HtmlLocator.role("status")).toHaveAttribute("aria-busy", "true")
+      yield* play.expect(saved).toBeAbsent()
+      yield* play.expect(rejected).toBeAbsent()
+
+      yield* TestClock.adjust("1 second")
+      yield* play.expect(saved).toHaveText("10")
+      yield* play.expect(rejected).toHaveText("2")
+      yield* play.expect(HtmlLocator.role("alert")).toBeAbsent()
     }))
-  }
-
-  it.effect("a failed check offers a retry", () => Effect.gen(function* () {
-    const play = yield* HtmlPlay.fromCase(cases.unknown)
-    yield* play.click(HtmlLocator.role("button", { name: "Check status" }))
-    yield* play.expect(HtmlLocator.role("button", { name: "Retry" })).toExist()
-  }))
-
-  it.effect("retry shows counts only after confirmation", () => Effect.gen(function* () {
-    const play = yield* HtmlPlay.fromCase(cases.offline)
-    yield* play.click(HtmlLocator.role("button", { name: "Retry" }))
-    yield* play.expect(status).toHaveText("Checking…")
-    yield* play.expect(HtmlLocator.role("button")).toBeAbsent()
-    yield* TestClock.adjust("1 second")
-    yield* play.expect(status).toHaveText("10 saved, 2 rejected")
-  }))
 })
 ```
 
-Run `npx vitest run ImportStatus.play.test.ts` for four named states and two transitions. Temporarily show the final counts while the lookup is pending. Both the checking case and the retry test should fail. Restore the waiting label. When adding a visible state, add its case in the same change. The typed expectation table requires a label for every case.
+```sh
+npx tsc --noEmit --strict --exactOptionalPropertyTypes --types node --target es2023 --module esnext --moduleResolution bundler *.ts
+npx vitest run ImportStatus.play.test.ts
+```
 
-## Render the same cases in one browser
+Try changing “Retry” to “Try again” or adding a layout wrapper. The test should still pass. Then swap the saved and rejected values in the view. It should fail. Restore the values and rerun. The test checks for an accessible alert and busy state. It leaves the clarity of the wording and the layout to review.
+
+## Render previews on demand
+
+For a copy or design change, inspect the affected cases. Keep this preview entry point out of the production build. Use the application's own styles and fonts when reviewing a real screen. A dedicated [visual comparison](../profiles/web-services.md#visual-review-and-exact-expectations) only earns its place when a specific visual detail must remain stable.
+
+<details>
+<summary>Render four states in two themes with one headless browser</summary>
+
+Install the optional browser tools and save the two additional files below in the same directory.
+
+```sh
+npm install -D -E --ignore-scripts playwright@1.65.0 esbuild@0.28.2
+npx playwright install --only-shell chromium
+```
 
 Reuse a browser process and the compiled bundle. Give each case its own mount and scope. [BrowserCase.mount](https://github.com/Effect-TS/effect/blob/97bb35b0d030a3423dd7ddb3517adfe7a1e4592b/packages/effect/src/ui/html/testing/BrowserCase.ts) waits for the DOM commit. A command can still be running. Wait for the expected state and assets, capture while the scope is open, then dispose before the next case. Use a fresh context when storage, cookies or other browser state can leak between cases.
 
@@ -167,10 +190,10 @@ Reuse a browser process and the compiled bundle. Give each case its own mount an
 ```ts
 import { BrowserCase } from "effect/ui/html/testing"
 import { Effect } from "effect"
-import { cases } from "./ImportStatus.cases"
+import { importCases } from "./ImportStatus.cases"
 
 export async function renderCases(root: HTMLElement, capture: (name: string) => Promise<void>) {
-  for (const entry of Object.values(cases)) {
+  for (const entry of Object.values(importCases())) {
     await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
       yield* BrowserCase.mount(entry, root)
       yield* Effect.promise(() => document.fonts.ready)
@@ -180,67 +203,47 @@ export async function renderCases(root: HTMLElement, capture: (name: string) => 
 }
 ```
 
-<details>
-<summary>Compare eight screenshots with Playwright and run the complete example</summary>
+`review.mjs`
 
-Keep this entry point out of the production build. This small example supplies its own styles. In an application, load the actual styles, fonts and theme provider. Pin the browser, OS image, viewport, scale and any time-dependent content for [repeatable screenshots](https://playwright.dev/docs/test-snapshots).
-
-`ImportStatus.visual.spec.ts`
-
-```ts
-import { expect, test } from "@playwright/test"
+```js
 import { build } from "esbuild"
+import { chromium } from "playwright"
 
-declare const gallery: typeof import("./gallery")
-declare function capture(name: string): Promise<void>
-
-test.use({ viewport: { width: 340, height: 96 }, deviceScaleFactor: 1 })
-
-test("import status in both themes", async ({ page }) => {
-  const bundle = await build({
-    entryPoints: ["gallery.ts"], bundle: true, write: false, globalName: "gallery"
-  })
+const bundle = await build({
+  entryPoints: ["gallery.ts"], bundle: true, write: false, globalName: "gallery"
+})
+const browser = await chromium.launch()
+try {
+  const page = await browser.newPage({ viewport: { width: 340, height: 120 } })
   await page.setContent(`<!doctype html><style>
     html { color-scheme: light dark; font: 16px system-ui }
     output { display: block; margin-bottom: 8px }
     button { font: inherit }
   </style><main></main>`)
   await page.addScriptTag({ content: bundle.outputFiles[0].text })
-  const seen = new Set<string>()
-  await page.exposeFunction("capture", async (name: string) => {
-    await expect(page.getByRole("status")).toBeVisible()
-    expect(await page.screenshot({ animations: "disabled" })).toMatchSnapshot(name + ".png")
-    seen.add(name)
+  await page.exposeFunction("capture", async name => {
+    await page.screenshot({ path: `previews/${name}.png`, animations: "disabled" })
   })
-  const start = performance.now()
-  for (const colorScheme of ["light", "dark"] as const) {
+  for (const colorScheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme })
     await page.evaluate(theme => gallery.renderCases(
-      document.querySelector("main")!,
+      document.querySelector("main"),
       name => capture(theme + "-" + name.replace("/", "-"))
     ), colorScheme)
   }
-  expect(seen.size).toBe(8)
-  console.log("Eight captures and comparisons took", Math.round(performance.now() - start), "ms")
-})
+} finally {
+  await browser.close()
+}
 ```
 
-For the first local run, use `npx playwright test ImportStatus.visual.spec.ts --update-snapshots=missing`. Inspect the four cases in each theme before accepting the images. Run these checks against the reviewed baselines.
-
-```sh
-npx tsc --noEmit --strict --exactOptionalPropertyTypes --types node --target es2023 --module esnext --moduleResolution bundler *.ts
-npx vitest run ImportStatus.play.test.ts
-npx playwright test ImportStatus.visual.spec.ts --update-snapshots=none
-```
-
-Temporarily add `margin-left: 40px` to the button style. Expect a visual diff even though the labels still match. Revert the change. Keep the expected, actual and diff images on failure. Require review for baseline changes.
+Run `node review.mjs` and inspect the images in `previews/`. The command creates disposable review images. It makes no judgment about their appearance. Keep previews out of version control.
 
 </details>
 
 ## Measure the feedback loop
 
-Record the command, machine, renderer, case count and variants. Time the full command from process start and the repeated render-and-compare loop with the host already running. Report the median of several comparable runs for each. Count four states in two themes as eight captures. Count the two transition tests separately.
+Time the focused test from process start. Measure optional rendering separately, counting four cases in two themes as eight previews. For a representative visual change also count how many unrelated tests and baselines needed editing. Recheck the same broken behavior before accepting a speedup. [Suite maintenance and timing](verification.md#keep-the-edit-loop-short)
 
-For example, across five local runs on an Apple M4 with macOS 26.6.2 and Node 24.24.0, the six Vitest checks took 528 ms including startup. The Playwright command took 1,071 ms. Its timed loop took 272 ms to mount, capture and compare eight 340 × 96 images in headless Chromium 158. These are medians for this small component. Most of the browser command ran outside the loop, so measure launch, bundling and teardown first.
+In the [earlier example](https://github.com/tannerwj/engineering-handbook/blob/71477c131d37493fe6b3da5b0c3dc5a6f7e98f08/guides/effect-ui-testing.md), changing “Retry” to “Try again” broke two tests. Moving the button four pixels failed the screenshot comparison. The revised check survived the copy change and a new layout wrapper. It failed on a broken retry, a wrong batch ID, premature results, swapped counts and a missing result.
 
-If startup dominates, reuse the build or keep a worker warm. If setup dominates, look for repeated navigation or real waits. Check the same failures still surface before accepting a speedup. Set a local budget from those measurements and keep the project's [required gates](verification.md#keep-verification-repeatable).
+On an Apple M4 with Node 24.24.0, the median of five local Vitest runs went from 496 ms for six checks to 481 ms for one recovery test. Most of the time remained in startup. The larger saving came from making visual review optional. The previous Playwright command took a separate 1,029 ms median over five runs. Removing pixel comparisons also means changes in appearance need deliberate review.

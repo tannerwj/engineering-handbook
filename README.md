@@ -6,7 +6,8 @@ Start with the task you are doing. Add a profile when the project uses that lang
 | --- | --- |
 | Scaffold an application from a product idea | [Start with one working journey](guides/project-foundation.md) |
 | Interpret a requirement, preserve behavior, or propose a new standard | [Intent and decisions](guides/intent.md) |
-| Choose a regression test, evaluate a gate, or change a budget | [Verification](guides/verification.md) |
+| Decide whether to add a test, evaluate a gate or change a budget | [Verification](guides/verification.md) |
+| Stop harmless UI edits from breaking tests | [Prune a brittle suite](guides/verification.md#prune-a-brittle-suite) · [Gallery delivery example](profiles/web-services.md#testing-gallery-delivery) |
 | Check whether overlapping operations can violate a guarantee | [Model checking with EveryState](guides/verification.md#model-checking-with-everystate) |
 | Import provider data, reconcile missing records, or replay writes | [Provider sync](guides/provider-sync.md) |
 | Change sessions, credentials, permissions, or public request handling | [Security](guides/security.md) |
@@ -18,7 +19,7 @@ Start with the task you are doing. Add a profile when the project uses that lang
 | Measure MCP usage or reduce tool execution cost | [MCP cost and performance](guides/interfaces.md#measure-mcp-cost-and-performance) |
 | Collect feedback from app users or MCP callers | [Product feedback](guides/product-feedback.md) |
 | Design or review a screen's layout, copy, actions or status | [User interface design](guides/ui.md) |
-| Test UI states, retries and visual changes without replaying the whole journey | [Fast UI tests with Effect](guides/effect-ui-testing.md) |
+| Test recovery and preview UI states on demand | [Fast UI tests with Effect](guides/effect-ui-testing.md) |
 | Change a CLI, library, web, API, or MCP interface | [Interfaces](guides/interfaces.md) |
 
 ## Implementation profiles
