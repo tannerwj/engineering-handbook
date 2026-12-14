@@ -19,20 +19,19 @@ For an [expense import](ui.md#show-what-actually-happened), losing the submissio
 | Retry leaves the screen stuck | Run the component with `HtmlPlay.fromCase`, a test layer and a controlled clock. Check the user-visible outcome. |
 | The action disappears at a narrow width | Mount the case with `BrowserCase.mount` and compare the pixels. Verify focus and hit testing with real input. |
 
-Use the [Effect UI testing guide](https://ui.effect.website/#testing) and [worked examples](https://github.com/Effect-TS/ui/blob/9a74c8278e18ceea2ef0aa153d1b78fb69a8694a/ai-docs/src/10_ui/50_testing.ts) for the boundary you need. In a project using Effect with another frontend, keep the same named inputs and service layers. Mount the existing component with its own renderer.
+Use the [Effect UI testing guide](https://ui.effect.website/#testing) and [upstream case example](https://github.com/Effect-TS/effect/blob/97bb35b0d030a3423dd7ddb3517adfe7a1e4592b/ai-docs/src/90_ui/10_testing/80_case.ts) for the boundary you need. In a project using Effect with another frontend, keep the same named inputs and service layers. Mount the existing component with its own renderer.
 
 ## Define the cases once
 
-Use `props` for normal initialization, `model` to start at a known result and `messages` to exercise the real update path. A supplied model discards the result of `init`, including its commands. A seeded result alone cannot tell you whether a user can reach it. [Case semantics](https://github.com/Effect-TS/ui/blob/9a74c8278e18ceea2ef0aa153d1b78fb69a8694a/packages/ui/src/testing/Case.ts)
+Use `props` for normal initialization, `model` to start at a known result and `messages` to exercise the real update path. A supplied model discards the result of `init`, including its commands. A seeded result alone cannot tell you whether a user can reach it. [Case semantics](https://github.com/Effect-TS/effect/blob/97bb35b0d030a3423dd7ddb3517adfe7a1e4592b/packages/effect/src/ui/testing/Case.ts)
 
 <details>
 <summary>Run the example in a scratch directory with Node 24 and the sample component</summary>
 
-The example uses an [experimental Effect UI snapshot](https://github.com/Effect-TS/ui/blob/9a74c8278e18ceea2ef0aa153d1b78fb69a8694a/README.md#snapshots). In an application, use compatible versions from its lockfile. To try the example separately, run these commands in an empty directory and save the five TypeScript files on this page there.
+[Effect 4.2](https://github.com/Effect-TS/effect/releases/tag/effect%404.2.0) includes the UI and test helpers. Their API is unstable, so keep the imports and examples aligned with the project's lockfile. To try this example with Effect 4.2.1, run these commands in an empty directory and save the five TypeScript files on this page there.
 
 ```sh
-curl -fsSL https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82 -o ui.tgz
-npm install -D -E --ignore-scripts ./ui.tgz effect@4.2.1 @effect/vitest@4.2.1 vitest@5.1.1 \
+npm install -D -E --ignore-scripts effect@4.2.1 @effect/vitest@4.2.1 vitest@5.1.1 \
   typescript@7.0.2 @types/node@24.19.5 @playwright/test@1.65.0 esbuild@0.28.2
 npx playwright install --only-shell chromium
 ```
@@ -40,8 +39,8 @@ npx playwright install --only-shell chromium
 `ImportStatus.ts`
 
 ```ts
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 
 export const Msg = UiSchema.TaggedEnum({
@@ -89,7 +88,7 @@ export const ImportStatus = Html.component({
 `ImportStatus.cases.ts`
 
 ```ts
-import { Case } from "@effect/ui/testing"
+import { Case } from "effect/ui/testing"
 import { Effect } from "effect"
 import { ImportStatus, Lookup, Msg } from "./ImportStatus"
 
@@ -117,8 +116,8 @@ Write expectations from the product requirement. The retry must look up the orig
 `ImportStatus.play.test.ts`
 
 ```ts
-import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing"
-import { TestHost } from "@effect/ui/testing"
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
+import { TestHost } from "effect/ui/testing"
 import { it } from "@effect/vitest"
 import { Effect, Record } from "effect"
 import { TestClock } from "effect/testing"
@@ -161,12 +160,12 @@ Run `npx vitest run ImportStatus.play.test.ts` for four named states and two tra
 
 ## Render the same cases in one browser
 
-Reuse a browser process and the compiled bundle. Give each case its own mount and scope. [BrowserCase.mount](https://github.com/Effect-TS/ui/blob/9a74c8278e18ceea2ef0aa153d1b78fb69a8694a/packages/ui/src/html/testing/BrowserCase.ts) waits for the DOM commit. A command can still be running. Wait for the expected state and assets, capture while the scope is open, then dispose before the next case. Use a fresh context when storage, cookies or other browser state can leak between cases.
+Reuse a browser process and the compiled bundle. Give each case its own mount and scope. [BrowserCase.mount](https://github.com/Effect-TS/effect/blob/97bb35b0d030a3423dd7ddb3517adfe7a1e4592b/packages/effect/src/ui/html/testing/BrowserCase.ts) waits for the DOM commit. A command can still be running. Wait for the expected state and assets, capture while the scope is open, then dispose before the next case. Use a fresh context when storage, cookies or other browser state can leak between cases.
 
 `gallery.ts`
 
 ```ts
-import { BrowserCase } from "@effect/ui/html/testing"
+import { BrowserCase } from "effect/ui/html/testing"
 import { Effect } from "effect"
 import { cases } from "./ImportStatus.cases"
 
@@ -242,6 +241,6 @@ Temporarily add `margin-left: 40px` to the button style. Expect a visual diff ev
 
 Record the command, machine, renderer, case count and variants. Time the full command from process start and the repeated render-and-compare loop with the host already running. Report the median of several comparable runs for each. Count four states in two themes as eight captures. Count the two transition tests separately.
 
-For example, across five local runs on an Apple M4 with macOS 26.6.2 and Node 24.24.0, the six Vitest checks took 494 ms including startup. The Playwright command took 1,021 ms. Its timed loop took 269 ms to mount, capture and compare eight 340 × 96 images in headless Chromium 158. These are medians for this small component. Most of the browser command ran outside the loop, so measure launch, bundling and teardown first.
+For example, across five local runs on an Apple M4 with macOS 26.6.2 and Node 24.24.0, the six Vitest checks took 528 ms including startup. The Playwright command took 1,071 ms. Its timed loop took 272 ms to mount, capture and compare eight 340 × 96 images in headless Chromium 158. These are medians for this small component. Most of the browser command ran outside the loop, so measure launch, bundling and teardown first.
 
 If startup dominates, reuse the build or keep a worker warm. If setup dominates, look for repeated navigation or real waits. Check the same failures still surface before accepting a speedup. Set a local budget from those measurements and keep the project's [required gates](verification.md#keep-verification-repeatable).
