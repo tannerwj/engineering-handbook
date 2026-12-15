@@ -11,6 +11,8 @@ Start with the requested flow and the project's requirements. For an audit, deli
 
 Follow a shipped entry point through its callers, state reads and writes, and external effects. Include jobs, configuration, feature flags and public consumers where relevant. Identify the decision that several callers make independently, or the point where two operations can disagree. Rank candidates by consequence, reach and evidence. Mark uncertain usage explicitly. Before removing a path, account for dynamic entry points, older persisted data and supported external callers.
 
+For repeated work, count and time calls through one complete operation. Moving duplicate reads into a shared helper can still leave every caller issuing a query. Find where the result can be reused safely within the same authorization scope and freshness requirements. Verify the call count falls and the results stay correct before tuning the remaining reads. [Fewer and faster](https://github.com/tannerwj/engineering-handbook/blob/master/guides/profiling.md#fewer-and-faster)
+
 For MCP flows, inspect available, authorized tool sequences and feedback. Count affected runs and check whether repeated calls reflect pagination, polling, retries or work the caller must reconstruct. If the server sees only individual calls, reproduce the task with a synthetic client before inferring a pattern. Compare the old and proposed interfaces on the same task, checking the final result, permissions and cost across all attempts. [Agent interface design and analytics](https://github.com/tannerwj/engineering-handbook/blob/master/guides/agent-interfaces.md)
 
 ## Make one change

@@ -54,7 +54,9 @@ Reserve exact comparisons for explicit requirements. A legally approved sentence
 
 Document the fastest command for a single affected check beside the full gate. While editing, run that check or the smallest relevant group. Seed unrelated prerequisites directly, use controlled completions instead of sleeps and reuse expensive setup where isolation allows it. Broaden the run when shared navigation, styles, storage or service boundaries change. Run the full required suite at its existing gate.
 
-When improving a suite, measure **authoring, maintenance and run time**. Track time to add a representative behavior check. For a cosmetic edit, count unrelated failures, files and baselines needing edits, and time spent repairing them. Compare median time to a result across several runs on the same machine. Separate startup, fixture setup and execution. Confirm the same deliberately broken behavior still fails.
+Apply [fewer and faster](profiling.md#fewer-and-faster) to the work behind a test run. Count builds, browser launches and fixture resets per edit and time each step. If several checks rebuild the same unchanged artifact, build it once and share it while keeping each test's mutable state isolated. Measure again before tuning individual tests. The [Effect UI example](effect-ui-testing.md#measure-the-feedback-loop) saved more time by moving visual review out of routine edits than by reducing the number of checks.
+
+When improving a suite, measure **authoring, maintenance and run time**. Track time to add a representative behavior check. For a cosmetic edit, count unrelated failures, files and baselines needing edits, and time spent repairing them. Compare median time to a result across several runs on the same machine. Confirm the same deliberately broken behavior still fails.
 
 ## Model checking with EveryState
 

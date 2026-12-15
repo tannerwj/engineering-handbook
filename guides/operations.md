@@ -18,4 +18,6 @@ When reliability determines a rollout or an engineering priority, define a measu
 
 Reproduce a representative workload, record its size and expected result, and compare runs under equivalent conditions. For a desktop indexer, test a directory large enough to reveal growth in peak memory. For a hosted query, compare elapsed time, work performed and requests as record count increases. Confirm equivalent output and ownership before interpreting an improvement.
 
+Keep enough measurements to tell why a target was missed. For example, if database time rises, compare import volume, queries per import and time per query over similar windows. Separate interactive imports from scheduled jobs so the increase has an identifiable caller. Once the target is met, keep monitoring it and [profile again](profiling.md#fewer-and-faster) when it slips.
+
 Projects using Workers or D1 can follow [Cloudflare operations](cloudflare.md) for configuration, platform measurements and release commands.

@@ -12,7 +12,7 @@ Start with the task you are doing. Add a profile when the project uses that lang
 | Import provider data, reconcile missing records, or replay writes | [Provider sync](guides/provider-sync.md) |
 | Change sessions, credentials, permissions, or public request handling | [Security](guides/security.md) |
 | Release software, migrate state, diagnose failures, or measure cost | [Operations](guides/operations.md) |
-| Investigate slow operations, unnecessary reads, or allocation growth | [Improve performance from a profile](guides/profiling.md) |
+| Investigate slow operations, unnecessary reads, or allocation growth | [Fewer and faster](guides/profiling.md#fewer-and-faster) · [Profiling examples](guides/profiling.md#worked-examples) |
 | Measure Worker or Durable Object CPU, allocations, startup or throughput | [Edge performance tools](guides/edge-performance.md) |
 | Profile D1 query cost, plans and deployed latency | [Profile a D1 workload](guides/d1-profiling.md) |
 | Find where agents struggle with MCP tools and evaluate a change | [Agent interface design and analytics](guides/agent-interfaces.md) |
